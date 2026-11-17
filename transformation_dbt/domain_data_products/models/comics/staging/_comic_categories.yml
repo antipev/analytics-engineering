@@ -7,7 +7,15 @@ models:
       Run explicitly, review the result, then leave this model disabled.
     config:
       enabled: "{{ env_var('DBT_DISCOVER_COMIC_CATEGORIES', 'false') | lower == 'true' }}"
-      materialized: table
+      # `incremental` is what makes the model a no-op while the reviewed table exists:
+      # the Python model returns early on `dbt.is_incremental`, and only an incremental
+      # materialization turns that empty frame into a zero-row delete+insert. With
+      # `table` the same early return would REPLACE the taxonomy with 0 rows.
+      # See DOCUMENTATION/2_Plan_and_Implementation/14_PROJECT_1_Comics_Classification_Phase2.md §9.
+      materialized: incremental
+      unique_key: category_id
+      incremental_strategy: delete+insert
+      on_schema_change: append_new_columns
       schema: staging
       tags: [manual_ai]
     columns:

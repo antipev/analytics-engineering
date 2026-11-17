@@ -41,9 +41,15 @@ class TaxonomyRefreshConfig(dg.Config):
     A required field means an accidental "materialize all" fails validation in
     milliseconds and never reaches DeepSeek; the value is echoed into run metadata so
     every paid run has a stated justification.
+
+    ``rebuild`` is the only way to replace an existing taxonomy and defaults to
+    ``False``: with it dbt receives ``--full-refresh``, the model's ``dbt.is_incremental``
+    guard is bypassed, and DeepSeek runs again (~$0.15). Without it, launching this
+    asset while ``staging.stg_comics_categories`` exists is a no-op.
     """
 
     reason: str
+    rebuild: bool = False
 
 
 @dg.asset(
@@ -52,20 +58,22 @@ class TaxonomyRefreshConfig(dg.Config):
     deps=[dg.AssetKey("stg_comics")],
     kinds={"dbt", "deepseek"},
     description=(
-        "On-demand DeepSeek refresh of staging.stg_comics_categories. Paid (~$0.15) "
-        "and non-deterministic: it OVERWRITES the reviewed taxonomy, so launch it only "
-        "when the category list is deliberately being replaced."
+        "On-demand DeepSeek refresh of staging.stg_comics_categories. If the reviewed "
+        "table already exists this is a NO-OP (action=noop_existing_taxonomy, $0); pass "
+        "rebuild=true to deliberately replace it (~$0.15, non-deterministic)."
     ),
 )
 def comic_category_taxonomy(
     context: dg.AssetExecutionContext, config: TaxonomyRefreshConfig
 ) -> dg.MaterializeResult:
     if not os.getenv("DEEPSEEK_API_KEY"):
-        raise dg.Failure(
-            description=(
-                "DEEPSEEK_API_KEY is not set for this process. In Cloud Run it comes "
-                "from --set-secrets (deepseek-api-key); locally, export it from .env."
-            )
+        # Not fatal here: while the taxonomy table exists the model no-ops before it
+        # reads the key, so an accidental launch must not fail (doc 14 §9.2). A real
+        # rebuild without the key fails inside dbt with an explicit message.
+        context.log.warning(
+            "DEEPSEEK_API_KEY is not set for this process; the run can only no-op. "
+            "In Cloud Run it comes from --set-secrets (deepseek-api-key); locally, "
+            "export it from .env."
         )
 
     # The flag lives only in the child environment: the Dagster process keeps it unset,
@@ -81,8 +89,17 @@ def comic_category_taxonomy(
         "--select",
         SELECTION,
     ]
+    if config.rebuild:
+        # dbt's own escape hatch: flips the model's `dbt.is_incremental` guard off so
+        # the taxonomy is deliberately regenerated instead of kept (doc 14 §9.2).
+        command.append("--full-refresh")
 
-    context.log.info("Running %s (reason: %s)", " ".join(command), config.reason)
+    context.log.info(
+        "Running %s (reason: %s, rebuild: %s)",
+        " ".join(command),
+        config.reason,
+        config.rebuild,
+    )
     started = time.time()
     proc = subprocess.run(
         command,
@@ -98,12 +115,29 @@ def comic_category_taxonomy(
     if proc.returncode != 0:
         raise dg.Failure(
             description=f"dbt build --select {SELECTION} failed after {elapsed}s",
-            metadata={"reason": config.reason, "dbt_output_tail": dg.MetadataValue.text(tail)},
+            metadata={
+                "reason": config.reason,
+                "rebuild": config.rebuild,
+                "dbt_output_tail": dg.MetadataValue.text(tail),
+            },
+        )
+
+    # The model prints this marker instead of calling DeepSeek; keep the run green —
+    # it did what was asked, it refused — but never report it as a refresh.
+    skipped = "TAXONOMY_EXISTS" in (proc.stdout + proc.stderr)
+    action = "noop_existing_taxonomy" if skipped else "rebuilt_taxonomy"
+    if skipped:
+        context.log.warning(
+            "staging.stg_comics_categories already exists; nothing was regenerated "
+            "and no API calls were made (reason: %s). Pass rebuild=true to replace it.",
+            config.reason,
         )
 
     return dg.MaterializeResult(
         metadata={
+            "action": action,
             "reason": config.reason,
+            "rebuild": config.rebuild,
             "selection": SELECTION,
             "dbt_target": DBT_TARGET,
             "duration_seconds": elapsed,
@@ -117,8 +151,9 @@ comic_category_taxonomy_job = dg.define_asset_job(
     name="comic_category_taxonomy_job",
     selection=dg.AssetSelection.assets(ASSET_NAME),
     description=(
-        "Manual-only. Rebuilds the DeepSeek category taxonomy (~$0.15, ~5 min) and "
-        "overwrites staging.stg_comics_categories. Never scheduled."
+        "Manual-only. No-op (~$0) while staging.stg_comics_categories exists; with "
+        "rebuild=true it regenerates the DeepSeek taxonomy (~$0.15, ~5 min) and "
+        "replaces it. Never scheduled."
     ),
     tags={"trigger": "manual"},
 )
