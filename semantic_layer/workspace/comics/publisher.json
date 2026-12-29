@@ -1,5 +1,5 @@
 {
   "name": "comics",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Layered XKCD comics and calendar semantic package over MotherDuck data_warehouse_demo.marts"
 }
