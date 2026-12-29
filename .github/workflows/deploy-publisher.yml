@@ -246,7 +246,7 @@ jobs:
           ARGS=(--base-url "$SERVICE_URL"
                 --config workspace/publisher.config.json
                 --require jaffle_shop:Revenue
-                --require thelook_ecommerce:Total_Gross_Margin)
+                --require subscription_b2b:Total_Annual_Recurring_Revenue_USD)
           if [ "${ENFORCE_CONTEXT_COVERAGE}" != "true" ]; then
             ARGS+=(--soft)
           fi

@@ -221,12 +221,12 @@ pub_fixture = {"status.url": "https://pub.test"}
 
 broken = json.dumps({
     "operationalState": "serving",
-    "environments": [{"packages": [{"name": "comics"}, {"name": "thelook_ecommerce"}]}],
+    "environments": [{"packages": [{"name": "comics"}]}],
     "loadErrors": [{"package": "jaffle_shop", "message": "Can't rename '_key_cafe_customers'"}],
 })
 healthy = json.dumps({
     "operationalState": "serving",
-    "environments": [{"packages": [{"name": "comics"}, {"name": "jaffle_shop"}, {"name": "subscription_b2b"}, {"name": "thelook_ecommerce"}]}],
+    "environments": [{"packages": [{"name": "comics"}, {"name": "jaffle_shop"}, {"name": "subscription_b2b"}]}],
     "loadErrors": [],
 })
 
