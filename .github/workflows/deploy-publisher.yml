@@ -132,10 +132,11 @@ jobs:
             --memory 4Gi \
             --cpu 2 \
             --cpu-boost \
+            --no-cpu-throttling \
             --timeout 600 \
             --port 5050 \
             --startup-probe httpGet.path=/context/healthz,httpGet.port=5050,periodSeconds=5,timeoutSeconds=2,failureThreshold=24 \
-            --set-env-vars=PACKAGE_LOAD_JOB_TIMEOUT_MS=600000,PACKAGE_LOAD_WORKERS=2 \
+            --set-env-vars=PUBLISHER_PACKAGE_LOAD_JOB_TIMEOUT_MS=600000,PUBLISHER_PACKAGE_LOAD_WORKERS=1 \
             --set-secrets=MOTHERDUCK_TOKEN=motherduck-token:latest \
             --quiet
 
@@ -171,7 +172,7 @@ jobs:
             --to-revisions="${REVISION}=100" \
             --quiet
 
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 90); do
             ACTIVE=$(gcloud run services describe "$SERVICE" \
               --project "$PROJECT_ID" \
               --region "$REGION" \
@@ -180,7 +181,7 @@ jobs:
               echo "Revision ${ACTIVE} is serving 100% of traffic."
               exit 0
             fi
-            echo "Waiting for ${REVISION} to receive traffic (${attempt}/24); active=${ACTIVE}..."
+            echo "Waiting for ${REVISION} to receive traffic (${attempt}/90); active=${ACTIVE}..."
             sleep 5
           done
 
@@ -194,7 +195,7 @@ jobs:
             --region "$REGION" \
             --format='value(status.url)')
 
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 120); do
             body=$(curl -fsS "${URL}/api/v0/status" || true)
             # The status body mentions a package by name even when it failed to load
             # (the name appears inside loadErrors), so a substring grep passes on a
@@ -219,7 +220,7 @@ jobs:
               echo "Publisher is serving all three semantic packages with no load errors."
               exit 0
             fi
-            echo "Waiting for Publisher (${attempt}/60)..."
+            echo "Waiting for Publisher (${attempt}/120)..."
             sleep 10
           done
 
