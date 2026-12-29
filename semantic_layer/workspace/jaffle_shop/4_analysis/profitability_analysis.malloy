@@ -275,7 +275,7 @@ source: cafe_profitability_tiles is cafe_bridge_explore extend {
   view: query_6 is {
     where: Stage = 'cafe_order_items'
     group_by:
-      type is cafe_order_items.cafe_products.Product_type
+      type is cafe_products.Product_type
       product is cafe_order_items.Product_name
     aggregate:
       items is cafe_order_items.Order_Item_Count
@@ -290,7 +290,7 @@ source: cafe_profitability_tiles is cafe_bridge_explore extend {
   # bar_chart
   view: query_7 is {
     where: Stage = 'cafe_order_items'
-    group_by: type is cafe_order_items.cafe_products.Product_type
+    group_by: type is cafe_products.Product_type
     aggregate:
       margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
       margin is cafe_order_items.Item_Gross_Margin
@@ -300,7 +300,7 @@ source: cafe_profitability_tiles is cafe_bridge_explore extend {
 
   view: query_8 is {
     where: Stage = 'cafe_order_items'
-    group_by: type is cafe_order_items.cafe_products.Product_type
+    group_by: type is cafe_products.Product_type
     aggregate:
       items is cafe_order_items.Order_Item_Count
       revenue is cafe_order_items.Item_Revenue

@@ -1,5 +1,4 @@
 import '../1_raw_views/config.malloy'
-import 'products.malloy'
 
 #(doc) "One row per order item, enriched with product attributes and supply cost"
 source: cafe_order_items is cafe_order_items_raw extend {
@@ -48,8 +47,6 @@ source: cafe_order_items is cafe_order_items_raw extend {
 
     #(doc) "Bridge join key: copy of the location primary key (via the parent order) carried by marts.cafe_bridge"
     `_Key_cafe_locations` is _key_cafe_locations
-
-  join_one: cafe_products on Product_id = cafe_products.Product_id
 
   measure:
     #(doc) "Total number of order items"

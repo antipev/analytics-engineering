@@ -63,7 +63,7 @@ export const TILES = [
     query: (f) => `run: cafe_bridge_explore -> {
   where: ${items(f)}
   group_by:
-    type is cafe_order_items.cafe_products.Product_type
+    type is cafe_products.Product_type
     product is cafe_order_items.Product_name
   aggregate:
     items is cafe_order_items.Order_Item_Count
@@ -79,7 +79,7 @@ export const TILES = [
     title: "Margin rate by product type",
     query: (f) => `run: cafe_bridge_explore -> {
   where: ${items(f)}
-  group_by: type is cafe_order_items.cafe_products.Product_type
+  group_by: type is cafe_products.Product_type
   aggregate:
     items is cafe_order_items.Order_Item_Count
     margin is cafe_order_items.Item_Gross_Margin

@@ -1,7 +1,4 @@
 import '../1_raw_views/config.malloy'
-import 'customers.malloy'
-import 'locations.malloy'
-import 'order_items.malloy'
 
 #(doc) "One row per Jaffle Shop order with customer, location, item, and revenue context"
 source: cafe_orders is cafe_orders_raw extend {
@@ -71,10 +68,6 @@ source: cafe_orders is cafe_orders_raw extend {
 
     #(doc) "Bridge join key: copy of the location primary key carried by marts.cafe_bridge"
     `_Key_cafe_locations` is _key_cafe_locations
-
-  join_one: cafe_customers on Customer_id = cafe_customers.Customer_id
-  join_one: cafe_locations on Location_id = cafe_locations.Location_id
-  join_many: cafe_order_items on Order_id = cafe_order_items.Order_id
 
   measure:
     #(doc) "Total number of orders"
