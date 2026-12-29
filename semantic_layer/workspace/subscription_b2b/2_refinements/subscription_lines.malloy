@@ -1,0 +1,94 @@
+import '../1_raw_views/config.malloy'
+
+#(doc) "Subscription lines at line grain (dbt model marts.subscription_b2b_subscription_lines, thin pass-through from int_subscription_b2b_subscription_lines). Grain: one row per subscription line (35 lines: 34 active, 1 void; includes is_missing_account for orphan accounts such as A099). Used for line-level, non-daily metrics (active recurring customer lines by product family, line counts, orphan-line checks); daily metrics live on subscription_b2b_subscription_lines_daily. The ERD link to dim_currency_rates is joined on Currency and Start_Month = dim_currency_rates.Rate_Month (Start_Month is the first day of the line start month, matching the FX rate month used for USD conversion); currency and usd_per_unit are also exposed as dimensions. Segment is the current segment (from dim_accounts); Segment_History is the segment in effect on Start_Date (SCD2 version), resolved upstream in int_subscription_b2b_subscription_lines via account_id + start_date in [valid_from, valid_to) and joined to dim_account_segment_history on _Key_Account_Segment_History (null when Is_Missing_Segment)."
+source: subscription_b2b_subscription_lines is subscription_b2b_subscription_lines_raw extend {
+  primary_key: `_Key_Subscription_Lines`
+
+  rename:
+    #(doc) "Line identifier (grain)."
+    `Line_Id`                      is line_id
+    #(doc) "Contract identifier."
+    `Contract_Id`                  is contract_id
+    #(doc) "Account identifier."
+    `Account_Id`                   is account_id
+    #(doc) "Product identifier."
+    `Product_Id`                   is product_id
+    #(doc) "Line start date (L34 corrected to 2026-01-01 upstream)."
+    `Start_Date`                   is start_date
+    #(doc) "First day of the month of the line start date (L34 corrected); matches the FX rate month used for USD conversion."
+    `Start_Month`                  is start_month
+    #(doc) "Line end date (L34 corrected to 2026-12-31 upstream)."
+    `End_Date`                     is end_date
+    #(doc) "Quantity."
+    `Quantity`                     is quantity
+    #(doc) "Annual unit price."
+    `Annual_Unit_Price`            is annual_unit_price
+    #(doc) "Discount percentage."
+    `Discount_Pct`                 is discount_pct
+    #(doc) "Currency code."
+    `Currency`                     is currency
+    #(doc) "Line status."
+    `Status`                       is status
+    #(doc) "Line this line renews, if any."
+    `Renewal_Of_Line_Id`           is renewal_of_line_id
+    #(doc) "True when end_date is before start_date (e.g. L34)."
+    `Is_Inverted_Dates`            is is_inverted_dates
+    #(doc) "True when quantity is not a whole number."
+    `Is_Fractional_Quantity`       is is_fractional_quantity
+    #(doc) "True when account_id has no matching account in dim_accounts (orphan account, e.g. A099)."
+    `Is_Missing_Account`           is is_missing_account
+    #(doc) "Product family."
+    `Product_Family`               is product_family
+    #(doc) "recurring or one_time."
+    `Revenue_Type`                 is revenue_type
+    #(doc) "True for recurring lines."
+    `Is_Recurring`                 is is_recurring
+    #(doc) "Sales region."
+    `Region`                       is region
+    #(doc) "True for Customer (non-test) accounts."
+    `Is_Customer`                  is is_customer
+    #(doc) "Current segment (latest valid_from from account_segment_history)."
+    `Segment`                      is segment
+    #(doc) "Segment in effect on start_date (SCD2 version from dim_account_segment_history); null when Is_Missing_Segment."
+    `Segment_History`              is segment_history
+    #(doc) "True when no account_segment_history version covers start_date (A014 gap, A099 orphan)."
+    `Is_Missing_Segment`           is is_missing_segment
+    #(doc) "FK to dim_account_segment_history version (account_id, valid_from); null when Is_Missing_Segment."
+    `_Key_Account_Segment_History`  is _key_account_segment_history
+    #(doc) "USD per one unit of the line currency (from the rate month of start_date)."
+    `Usd_Per_Unit`                 is usd_per_unit
+    #(doc) "Annual recurring revenue in USD (recurring lines only)."
+    `Annual_Recurring_Revenue_Usd` is annual_recurring_revenue_usd
+    #(doc) "Deterministic surrogate key for the subscription line."
+    `_Key_Subscription_Lines`       is _key_subscription_lines
+
+  measure:
+    #(doc) "Number of subscription lines (one row per subscription line): 35 lines in total, including void lines."
+    `Subscription_Lines`        is count()
+
+    #(doc) "Number of active subscription lines (Status = 'active'): 34 lines."
+    `Active_Subscription_Lines` is count() {
+      where: Status = 'active'
+    }
+
+    #(doc) "Number of active recurring subscription lines (Status = 'active' and Is_Recurring): 32 lines across all accounts; filter dim_accounts.Is_Customer for customer scope (29 lines)."
+    `Active_Recurring_Lines`    is count() {
+      where: Status = 'active' and Is_Recurring
+    }
+
+    #(doc) "Number of void subscription lines (Status = 'void'): 1 line."
+    `Void_Subscription_Lines`   is count() {
+      where: Status = 'void'
+    }
+
+    #(doc) "Number of subscription lines flagged with Is_Missing_Account = true (orphan account with no matching dim_accounts row, e.g. A099): 1 line."
+    `Missing_Account_Lines`     is count() {
+      where: Is_Missing_Account
+    }
+
+    #(doc) "Annual recurring revenue in USD at line grain: sum of each active recurring line's full-year Annual_Recurring_Revenue_Usd (Status = 'active' and Is_Recurring). One-time lines carry null. Unlike subscription_b2b_subscription_lines_daily this does not repeat a line per calendar day: each active recurring line is counted once; filter dim_accounts.Is_Customer for customer scope."
+    `Active_Recurring_ARR_USD`  is sum(Annual_Recurring_Revenue_Usd) {
+      where: Status = 'active' and Is_Recurring
+    }
+
+}

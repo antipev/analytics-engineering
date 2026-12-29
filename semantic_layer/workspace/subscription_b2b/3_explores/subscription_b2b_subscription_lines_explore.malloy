@@ -1,0 +1,26 @@
+import '../2_refinements/subscription_lines.malloy'
+import '../2_refinements/accounts.malloy'
+import '../2_refinements/products.malloy'
+import '../2_refinements/dates.malloy'
+import '../2_refinements/currency_rates.malloy'
+import '../2_refinements/account_segment_history.malloy'
+
+#(doc) "Subscription lines at line grain (dbt model marts.subscription_b2b_subscription_lines, thin pass-through from int_subscription_b2b_subscription_lines). Grain: one row per subscription line (35 lines: 34 active, 1 void; includes is_missing_account for orphan accounts such as A099). Used for line-level, non-daily metrics (active recurring customer lines by product family, line counts, orphan-line checks); daily metrics live on subscription_b2b_subscription_lines_daily. The ERD link to dim_currency_rates is joined on Currency and Start_Month = dim_currency_rates.Rate_Month (Start_Month is the first day of the line start month, matching the FX rate month used for USD conversion); currency and usd_per_unit are also exposed as dimensions. Segment is the current segment (from dim_accounts); Segment_History is the segment in effect on Start_Date (SCD2 version), resolved upstream in int_subscription_b2b_subscription_lines via account_id + start_date in [valid_from, valid_to) and joined to dim_account_segment_history on _Key_Account_Segment_History (null when Is_Missing_Segment)."
+source: subscription_b2b_subscription_lines_explore is subscription_b2b_subscription_lines extend {
+
+  #(doc) "Account dimension joined on Account_Id (marts.subscription_b2b_accounts). Provides account name, account type, region, industry, billing country and the Finance scope flag Is_Customer."
+  join_one: dim_accounts is subscription_b2b_accounts with Account_Id
+
+  #(doc) "Product dimension joined on Product_Id (marts.subscription_b2b_products). Provides product name, product family, revenue_type (recurring or one_time) and unit."
+  join_one: dim_products is subscription_b2b_products with Product_Id
+
+  #(doc) "Calendar dimension joined on Start_Date to dim_dates.Date (marts.subscription_b2b_dates). Provides year, quarter, month, weekday and the is_past and is_future flags for the line's first day of service."
+  join_one: dim_dates is subscription_b2b_dates with Start_Date
+
+  #(doc) "Currency rate dimension joined on Currency and Start_Month = dim_currency_rates.Rate_Month (marts.subscription_b2b_currency_rates). Start_Month is the first day of the line's start month, matching the FX rate month used for USD conversion (Usd_Per_Unit)."
+  join_one: dim_currency_rates is subscription_b2b_currency_rates on Currency = dim_currency_rates.Currency and Start_Month = dim_currency_rates.Rate_Month
+
+  #(doc) "Account segment history dimension (SCD2) joined on _Key_Account_Segment_History (marts.subscription_b2b_account_segment_history). Provides the segment version in effect on Start_Date (Segment_History); resolved upstream via account_id + start_date in [valid_from, valid_to). NULL FK does not match when Is_Missing_Segment."
+  join_one: dim_account_segment_history is subscription_b2b_account_segment_history on _Key_Account_Segment_History = dim_account_segment_history._Key_Account_Segment_History
+
+}

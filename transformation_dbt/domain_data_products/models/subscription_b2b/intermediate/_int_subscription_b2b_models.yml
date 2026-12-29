@@ -1,0 +1,243 @@
+version: 2
+models:
+- name: int_subscription_b2b_account_segment_history
+  description: Account segment history (SCD2), pass-through from staging.
+  columns:
+  - name: account_id
+    description: Account identifier (FK to int_subscription_b2b_accounts.account_id).
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_accounts')
+          field: account_id
+- name: int_subscription_b2b_accounts
+  description: Accounts enriched with the current segment and is_customer flag.
+  columns:
+  - name: account_id
+    description: Account identifier.
+    data_tests:
+    - unique
+    - not_null
+  - name: account_type
+    description: Customer or Internal.
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - Customer
+          - Internal
+  - name: segment
+    description: Current segment (latest valid_from from account_segment_history).
+    data_tests:
+    - not_null
+  - name: is_customer
+    description: True for Customer accounts whose name is not a test account.
+    data_tests:
+    - not_null
+  - name: _key_accounts
+    description: Deterministic surrogate key for the account.
+    data_tests:
+    - unique
+    - not_null
+- name: int_subscription_b2b_currency_rates
+  description: FX rates, pass-through from staging.
+- name: int_subscription_b2b_products
+  description: Products, pass-through from staging.
+- name: int_subscription_b2b_dates
+  description: Calendar spine from MIN(start_date) to MAX(end_date) of subscription
+    lines.
+  columns:
+  - name: date
+    description: Calendar date.
+    data_tests:
+    - unique
+    - not_null
+  - name: _key_dates
+    description: Deterministic surrogate key for the calendar date.
+    data_tests:
+    - unique
+    - not_null
+- name: int_subscription_b2b_subscription_lines
+  description: Subscription lines enriched with product/account/segment/fx attributes,
+    L34 fix, flags, and annual_recurring_revenue_usd.
+  columns:
+  - name: line_id
+    description: Line identifier.
+    data_tests:
+    - unique
+    - not_null
+  - name: account_id
+    description: Account identifier.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_accounts')
+          field: account_id
+        config:
+          severity: warn
+  - name: product_id
+    description: Product identifier.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_products')
+          field: product_id
+  - name: product_family
+    description: Platform, Monitoring, Developer Tools or Services.
+    data_tests:
+    - not_null
+  - name: revenue_type
+    description: recurring or one_time.
+    data_tests:
+    - not_null
+  - name: annual_recurring_revenue_usd
+    description: Annual recurring revenue in USD (recurring lines only).
+    data_tests:
+    - not_null:
+        config:
+          where: is_recurring
+  - name: is_missing_account
+    description: True when account_id has no matching account in subscription_b2b_accounts
+      (orphan account, e.g. A099).
+    data_tests:
+    - not_null
+  - name: segment
+    description: Current segment (latest valid_from from account_segment_history).
+  - name: segment_history
+    description: Segment in effect on the line start_date (SCD2 version from int_subscription_b2b_account_segment_history);
+      null when is_missing_segment.
+    data_tests:
+    - not_null:
+        config:
+          where: not is_missing_segment
+  - name: is_missing_segment
+    description: True when no account_segment_history version covers start_date (A014
+      gap, A099 orphan).
+    data_tests:
+    - not_null
+  - name: _key_account_segment_history
+    description: FK to the int_subscription_b2b_account_segment_history version (account_id,
+      valid_from); null when is_missing_segment.
+    data_tests:
+    - not_null:
+        config:
+          where: not is_missing_segment
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_account_segment_history')
+          field: _key_account_segment_history
+  - name: _key_subscription_lines
+    description: Deterministic surrogate key for the subscription line.
+    data_tests:
+    - unique
+    - not_null
+- name: int_subscription_b2b_subscription_lines_daily
+  description: Subscription lines expanded to each in-service calendar date (active
+    lines only).
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - calendar_date
+        - line_id
+  columns:
+  - name: calendar_date
+    description: Calendar date (from int_subscription_b2b_dates).
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_dates')
+          field: date
+  - name: line_id
+    description: Line identifier.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_subscription_lines')
+          field: line_id
+  - name: account_id
+    description: Account identifier.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_accounts')
+          field: account_id
+        config:
+          severity: warn
+  - name: segment
+    description: Current segment (latest valid_from from account_segment_history).
+  - name: segment_history
+    description: Segment in effect on calendar_date (SCD2 version from int_subscription_b2b_account_segment_history);
+      null when is_missing_segment.
+    data_tests:
+    - not_null:
+        config:
+          where: not is_missing_segment
+  - name: is_missing_segment
+    description: True when no account_segment_history version covers calendar_date
+      (A014 gap 2026-01-01..2026-02-14, A099 orphan).
+    data_tests:
+    - not_null
+  - name: _key_account_segment_history
+    description: FK to the int_subscription_b2b_account_segment_history version (account_id,
+      valid_from); null when is_missing_segment.
+    data_tests:
+    - not_null:
+        config:
+          where: not is_missing_segment
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_account_segment_history')
+          field: _key_account_segment_history
+  - name: annual_recurring_revenue_usd
+    description: Annual recurring revenue in USD (null for one-time lines).
+  - name: _key_subscription_lines_daily
+    description: Deterministic surrogate key for the daily subscription line row (calendar_date,
+      line_id).
+    data_tests:
+    - unique
+    - not_null
+- name: int_subscription_b2b_account_revenue
+  description: Recurring revenue per account per calendar date.
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - calendar_date
+        - account_id
+  columns:
+  - name: calendar_date
+    description: Calendar date.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_dates')
+          field: date
+  - name: account_id
+    description: Account identifier.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_subscription_b2b_accounts')
+          field: account_id
+        config:
+          severity: warn
+  - name: annual_recurring_revenue_usd
+    description: Sum of annual recurring revenue in USD for the account on the date.
+    data_tests:
+    - not_null
+  - name: _key_account_revenue
+    description: Deterministic surrogate key for the account revenue row (calendar_date,
+      account_id).
+    data_tests:
+    - unique
+    - not_null

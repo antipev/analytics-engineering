@@ -1,0 +1,15 @@
+import '../1_raw_views/config.malloy'
+
+#(doc) "Currency rate dimension - thin pass-through from int_subscription_b2b_currency_rates. Grain: one row per rate_month per currency - rate_month (first day of the month), currency code and usd_per_unit (US dollars per one unit of the currency)."
+source: subscription_b2b_currency_rates is subscription_b2b_currency_rates_raw extend {
+  rename:
+    #(doc) "First day of the month."
+    `Rate_Month`   is rate_month
+    #(doc) "Currency code."
+    `Currency`     is currency
+    #(doc) "US dollars per one unit of the currency."
+    `Usd_Per_Unit` is usd_per_unit
+    #(doc) "Deterministic surrogate key for the currency rate row (rate_month, currency)."
+    `_Key_Fx_Rates` is _key_fx_rates
+
+}

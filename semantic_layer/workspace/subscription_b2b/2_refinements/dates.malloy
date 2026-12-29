@@ -1,0 +1,25 @@
+import '../1_raw_views/config.malloy'
+
+#(doc) "Calendar dimension (date spine) - thin pass-through from int_subscription_b2b_dates. One row per date from the first start_date to the last end_date of the subscription lines: year, quarter, month, weekday, is_past and is_future."
+source: subscription_b2b_dates is subscription_b2b_dates_raw extend {
+  primary_key: `Date`
+
+  rename:
+    #(doc) "Calendar date."
+    `Date`      is `date`
+    #(doc) "Calendar year."
+    `Year`      is `year`
+    #(doc) "Calendar quarter (1-4)."
+    `Quarter`   is `quarter`
+    #(doc) "Calendar month (1-12)."
+    `Month`     is `month`
+    #(doc) "Day-of-week name."
+    `Weekday`   is weekday
+    #(doc) "True when the date is before today."
+    `Is_Past`   is is_past
+    #(doc) "True when the date is after today."
+    `Is_Future` is is_future
+    #(doc) "Deterministic surrogate key for the calendar date."
+    `_Key_Dates` is _key_dates
+
+}

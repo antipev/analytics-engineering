@@ -26,19 +26,19 @@
 
 
 
-# Analytics Engineering (XKCD & Jaffle Shop example)
+# Analytics Engineering (XKCD, Jaffle Shop & Subscription B2B example)
 
 `Analytics engineering` turns raw, messy data into clean, tested, documented datasets. Analytics engineers package this work as **reusable analytic modules** that teams can consume for business outcomes.
 
 
-This repository applies that discipline to two independent domains on one shared platform:
+This repository applies that discipline to three independent domains on one shared platform:
 - Dagster for orchestration,
 - MotherDuck/DuckDB for storage,
 - dbt for transformation, and
 - Cloud Run for delivery.
 
 
-Each domain owns its ingestion path, dbt models, marts, and business logic. Both pipelines and the Malloy semantic layer are implemented end to end; the AI trend-analysis agent remains a roadmap item.
+Each domain owns its ingestion path, dbt models, marts, and business logic. All three pipelines and the Malloy semantic layer are implemented end to end; the AI trend-analysis agent remains a roadmap item.
 
 [Public access](#public-access) · [Architecture](#architecture) · [Semantic layer](#semantic-layer) · [Orchestration](#orchestration-and-delivery) · [CI/CD](#cicd-and-deployment) · [Quick start](#quick-start) · [Repository map](REPOSITORY_MAP.md)
 
@@ -57,9 +57,10 @@ Each domain owns its ingestion path, dbt models, marts, and business logic. Both
 | Domain | Business question | Source | Primary outputs |
 | --- | --- | --- | --- |
 | **XKCD** | How have technology, science, and gaming themes changed since 2005, and where should game development invest next? | XKCD JSON API | Incremental `comics` mart and `calendar` dimension |
-| **Jaffle Shop** | How is a cafe performing across sales, customers, products, stores, and supplies? | Six CSV seeds from dbt Labs | `cafe_orders`, `cafe_customers`, `cafe_order_items`, `cafe_products`, `cafe_locations`, and `cafe_supplies` marts |
+| **Jaffle Shop** | How is a cafe performing across sales, customers, products, stores, and supplies? | Six CSV seeds from dbt Labs | `cafe_orders`, `cafe_customers`, `cafe_order_items`, `cafe_products`, `cafe_locations`, `cafe_supplies`, and `cafe_bridge` marts |
+| **Subscription B2B** | How is customer ARR, net/gross retention and in-service health performing across accounts, segments, regions and product families? | Five CSV seeds plus the `fx_rates_missing` fixture | Eight dimensional `subscription_b2b_*` marts (5 dimensions + 3 facts), 3 Malloy explores, Revenue & Retention data app |
 
-- **Implemented:** both ingestion and transformation pipelines, tests, documentation, orchestration, containerized deployment, the Malloy semantic layer, and automated Credible publishing plus Publisher rebuild/deploy.
+- **Implemented:** all three ingestion and transformation pipelines, tests, documentation, orchestration, containerized deployment, the Malloy semantic layer, and automated Credible publishing plus Publisher rebuild/deploy.
 - **Roadmap:** AI trend-analysis agent for XKCD.
 
 ## Architecture
@@ -70,13 +71,13 @@ Each domain owns its ingestion path, dbt models, marts, and business logic. Both
 
 ### Architecture diagram
 
-*Figure 1 — Analytics engineering architecture, version 5. Seven stages: sources → ingest → land → transform → isolate domains → define semantics → explore. Gold numbered markers (1–5) follow the monthly control path from Cloud Scheduler through nginx and the wake API into Dagster, dbt, and MotherDuck; the teal paths are the low-idle-cost runtime; the dashed gold paths are planned alternatives, not deployed connections.*
+*Figure 1 — Analytics engineering architecture, version 5, updated for three domains: XKCD, Jaffle Shop and Subscription B2B. Seven stages: sources → ingest → land → transform → isolate domains → define semantics → explore. Gold numbered markers (1–5) follow the monthly control path from Cloud Scheduler through nginx and the wake API into Dagster, dbt, and MotherDuck; the teal paths are the low-idle-cost runtime; the dashed gold paths are planned alternatives, not deployed connections.*
 
-[![Analytics engineering architecture: XKCD and Jaffle Shop from sources through MotherDuck to Malloy, Credible and Publisher, with the scale-to-zero Cloud Run Dagster service and the monthly control path](PICTURES/analytics-architecture-v5.svg)](https://antipev.github.io/analytics-engineering/)
+[![Analytics engineering architecture: XKCD, Jaffle Shop and Subscription B2B from sources through MotherDuck to Malloy, Credible and Publisher, with the Subscription B2B data app and the scale-to-zero Cloud Run Dagster service](PICTURES/analytics-architecture-v5.svg)](https://antipev.github.io/analytics-engineering/)
 
-Click the figure to open the interactive page — hover, tap or Tab any component to read its description. That page inlines this same SVG and reuses each component's own `<title>`, so there is no separate tooltip mapping to maintain. The tracked file is a copy of `DOCUMENTATION/analytics-architecture-v5/analytics-architecture-v5.svg` (version 5, pinned to `2a70b72`); re-copy it from that folder when the diagram changes rather than editing it here.
+Click the figure to open the interactive page — hover, tap or Tab any component to read its description. That page inlines this same SVG and reuses each component's own `<title>`, so there is no separate tooltip mapping to maintain. The tracked file is a copy of `DOCUMENTATION/analytics-architecture-v5/analytics-architecture-v5.svg` (version 5, updated for the third Subscription B2B domain); re-copy it from that folder when the diagram changes rather than editing it here.
 
-MotherDuck and Dagster are shared by both domains. Object storage and the data warehouse are shown separately: the **R2** box keeps files and backups, while **MotherDuck** keeps queryable tables and runs SQL. R2 is split into two logical zones within the same bucket: the `raw_comics/` prefix is XKCD's JSON landing zone, while the `dagster_home/` prefix holds Litestream replicas of Dagster's SQLite state. The solid arrows show data lineage; Dagster executes the XKCD fetch, R2 write/read, and MotherDuck load. Jaffle Shop's raw layer is loaded into MotherDuck by `dbt seed` from the six CSV files committed to GitHub.
+MotherDuck and Dagster are shared by all three domains. Object storage and the data warehouse are shown separately: the **R2** box keeps files and backups, while **MotherDuck** keeps queryable tables and runs SQL. R2 is split into two logical zones within the same bucket: the `raw_comics/` prefix is XKCD's JSON landing zone, while the `dagster_home/` prefix holds Litestream replicas of Dagster's SQLite state. The solid arrows show data lineage; Dagster executes the XKCD fetch, R2 write/read, and MotherDuck load. Jaffle Shop and Subscription B2B raw layers are loaded into MotherDuck by `dbt seed` from committed CSV files in `seeds/jaffle_shop/` and `seeds/subscription_b2b/`.
 
 > **Cloud Run service, not a Cloud Run Job.** The deployed compute is a request-driven Cloud Run **service** with `min-instances=0` and `max-instances=1`. Cloud Scheduler wakes it over HTTPS; it is not a batch Cloud Run Job. See [Orchestration and delivery](#orchestration-and-delivery).
 
@@ -92,7 +93,7 @@ MotherDuck and Dagster are shared by both domains. Object storage and the data w
 
 | Functional role | Technology | Responsibility |
 | --- | --- | --- |
-| **Input sources** | XKCD JSON API (external data API); six Jaffle Shop CSV seed files | Provide the two domains' source data. |
+| **Input sources** | XKCD JSON API (external data API); six Jaffle Shop CSV seeds; six Subscription B2B CSV seeds | Provide the three domains' source data. |
 | **Source control** | [GitHub repository](https://github.com/antipev/analytics-engineering) | Stores Dagster code, dbt models/seeds/tests, Dockerfile, release scripts, and seed CSVs. A merge to `main` triggers `.github/workflows/deploy-dagster.yml`, which validates the definitions and runs the release script; bootstrap stays manual. |
 | **Scheduling** | Cloud Scheduler | Starts `POST /wake` monthly at 08:00 UTC and checks `GET /wake/status` at 12:00 UTC; retries failures. |
 | **Container image** | Dockerfile + Docker/BuildKit | Packages Dagster and dbt source, generated static dbt docs, Python 3.12, nginx, and Litestream into the `linux/amd64` image. |
@@ -100,10 +101,10 @@ MotherDuck and Dagster are shared by both domains. Object storage and the data w
 | **Container compute** | Cloud Run service (one container, min 0 / max 1) | Runs the packaged image: nginx, wake API, Dagster runtime, dbt runtime, static dbt docs, and Litestream; scales to zero when idle. |
 | **HTTP entry point** | nginx | Routes public traffic to the Dagster UI/GraphQL API, static dbt docs, and the wake endpoints. Cloud Run terminates TLS at the edge. |
 | **Run control** | Starlette/uvicorn wake API (internal control API) | Authenticates Scheduler, calls Dagster's GraphQL API to launch the monthly ingestion idempotently, waits for the sensor-triggered transformation, and reports status. |
-| **Orchestration** | Dagster runtime (webserver + GraphQL API) | Defines assets, jobs, the monthly schedule, and two asset sensors; serves the UI and GraphQL API; stores run and schedule state in SQLite. |
+| **Orchestration** | Dagster runtime (webserver + GraphQL API) | Defines assets, domain ingestion/transformation jobs (including Subscription B2B), the monthly schedule, and two asset sensors; serves the UI and GraphQL API; stores run and schedule state in SQLite. |
 | **Transformation** | dbt runtime | Executes only when Dagster launches the dbt assets; builds staging/intermediate/mart models and runs tests against the DWH. |
 | **Data warehouse (DWH)** | MotherDuck on DuckDB (free tier 10 GB for individuals) | Stores queryable raw, staging, and mart tables and executes dbt SQL. |
-| **Semantic layer** | Malloy Publisher + Credible | Publishes reusable metrics and dimensions over the MotherDuck mart tables, managed from the `semantic_layer/workspace/` packages and deployed automatically after a successful Credible publish. |
+| **Semantic layer** | Malloy Publisher + Credible | Publishes reusable metrics and dimensions over the MotherDuck mart tables for `comics`, `jaffle_shop`, and `subscription_b2b`, managed from the `semantic_layer/workspace/` packages and deployed automatically after a successful Credible publish. |
 | **Object storage** | Cloudflare R2 (free tier up to 10 GB) | Two logical zones in one bucket: `raw_comics/` stores raw XKCD JSON, and `dagster_home/` stores Litestream backups of Dagster's SQLite state. |
 | **State protection** | Litestream + restore script | Replicates SQLite continuously and restores run history and schedule state before Dagster starts on a cold instance. |
 | **Configuration** | Secret Manager + environment variables | `bootstrap_gcp.sh`, run manually, creates `wake-shared-secret` and grants IAM; MotherDuck and R2 secrets must exist beforehand. Cloud Build reads `motherduck-token` for build-time dbt docs; the deploy script reads `wake-shared-secret` and injects runtime secret references into Cloud Run. No secret is baked into the image. |
@@ -150,17 +151,47 @@ MotherDuck and Dagster are shared by both domains. Object storage and the data w
 - Six CSV seeds from the [dbt Jaffle Shop project](https://github.com/dbt-labs/jaffle-shop) load into MotherDuck's `ingest_jaffle_shop` schema: `raw_customers`, `raw_orders`, `raw_items`, `raw_stores`, `raw_products`, and `raw_supplies`.
 - The seed assets are chained in that order to avoid concurrent schema creation and write conflicts.
 - Materializing the final seed, `raw_supplies`, triggers `jaffle_shop_transformation_job`.
-- dbt builds staging models and six `cafe_` marts: `cafe_customers`, `cafe_orders`, `cafe_order_items`, `cafe_products`, `cafe_locations`, and `cafe_supplies`.
+- dbt builds staging models, intermediate models, and seven `cafe_` marts: `cafe_customers`, `cafe_orders`, `cafe_order_items`, `cafe_products`, `cafe_locations`, `cafe_supplies`, and the Unified Star Schema bridge `cafe_bridge`.
 
 **Outputs.** A tested, documented cafe analytics layer covering the full sales and operations lifecycle.
 
+## Domain 3 — Subscription B2B
+
+**Business question.** How is customer-scope annual recurring revenue, net and gross retention, and in-service customer health performing across accounts, segments, regions and product families?
+
+**Why it matters.** Recurring revenue and retention are the operating pulse of a subscription business. Leaders need one tested ARR definition, segment-level NRR/GRR, and transparent line-level data-quality checks instead of conflicting spreadsheet answers.
+
+![Subscription B2B — Revenue & Retention data app](PICTURES/Subscription_B2B_App.png)
+
+*The Revenue & Retention app is served from the `subscription_b2b` package's `public/` directory by Malloy Publisher: ARR, growth, NRR/GRR, region × product-family mix, line diagnostics, customer accounts, filters and CSV export.*
+
+**Pipeline.**
+- Five Subscription B2B CSV sources plus the `fx_rates_missing` fixture (six seeds) load into MotherDuck's `ingest_subscription_b2b` schema through `subscription_b2b_ingestion_job`: `raw_subscription_b2b_accounts`, `raw_subscription_b2b_account_segment_history`, `raw_subscription_b2b_products`, `raw_subscription_b2b_subscription_lines`, `raw_subscription_b2b_fx_rates`, and `fx_rates_missing`.
+- The seed assets are chained in that order; the final seed `fx_rates_missing` completes ingestion. `subscription_b2b_transformation_job` is discovered by the shared dbt component and run manually/locally in Dagster (no schedule or sensor).
+- dbt builds 26 Subscription B2B models: 10 staging views (5 `dedup_subscription_b2b_*` + 5 `stg_subscription_b2b_*`), 8 intermediate views, and 8 dimensional marts tables: `subscription_b2b_accounts`, `subscription_b2b_account_segment_history`, `subscription_b2b_currency_rates`, `subscription_b2b_dates`, `subscription_b2b_products`, `subscription_b2b_subscription_lines`, `subscription_b2b_subscription_lines_daily`, and `subscription_b2b_account_revenue`.
+- Data quality preserved: duplicate line `L15` deduped, inverted `L34` dates patched, out-of-range EUR FX row filtered, missing GBP rate supplied by `fx_rates_missing`, and orphan `A099` flagged; 111 tests (107 pass, 4 expected warnings on orphan account relationships). There is no Unified Star Schema bridge for this domain.
+- The `subscription_b2b` Malloy package maps the eight marts in layered `1_raw_views`, `2_refinements`, and `3_explores` files. Refinements contain no joins and only original renames, dimensions and join-free measures; the three explores reproduce the original dimensional fact files (`fct_account_revenue`, `fct_subscription_lines`, `fct_subscription_lines_daily`), with the Revenue & Retention HTML app in `public/`.
+
+```mermaid
+flowchart LR
+  CSV["6 Subscription B2B CSV seeds"] --> SEED["dbt seed → ingest_subscription_b2b"]
+  SEED --> STG["staging: 5 dedup + 5 stg views"]
+  STG --> INT["intermediate: 8 views · no bridge"]
+  INT --> MART["marts: 5 dimensions + 3 facts"]
+  MART --> EXP["3 Malloy explores"]
+  EXP --> PUB["Publisher + Credible"]
+  EXP --> APP["Revenue & Retention demo app"]
+```
+
+**Outputs.** Customer-scope ARR at quarter-end dates: **189,800** (2025-12-31), **327,025** (2026-03-31), **335,125** (2026-06-30), and **337,775** (2026-09-30); NRR/GRR: Enterprise **1.5230 / 1.0000**, Mid-Market **1.2347 / 0.9831**, SMB **0 / 0**; at 2026-09-30, **8** active paying customers and **9** customers in service. Full schema detail: [`SUBSCRIPTION_B2B_MODELS.md`](transformation_dbt/domain_data_products/models/subscription_b2b/SUBSCRIPTION_B2B_MODELS.md).
+
 ## Semantic layer
 
-The semantic layer sits on top of the dbt marts in MotherDuck. It is version-controlled under `semantic_layer/workspace/` and published as two Malloy packages, `comics` and `jaffle_shop`. Credible builds and versions each package from `1_raw_views`, `2_refinements`, and `3_explores`; Malloy Publisher serves the compiled explores for interactive analysis and MCP access by AI agents. Pushes to `semantic_layer/workspace/**` trigger the GitHub Actions publish and Publisher rebuild/deploy path.
+The semantic layer sits on top of the dbt marts in MotherDuck. It is version-controlled under `semantic_layer/workspace/` and published as three Malloy packages: `comics`, `jaffle_shop`, and `subscription_b2b`. Credible builds and versions each package from `1_raw_views`, `2_refinements`, and `3_explores`; Malloy Publisher serves the compiled explores for interactive analysis and MCP access by AI agents. `subscription_b2b` is dimensional only (no Unified Star Schema bridge) and exposes three explores plus its served `public/` Revenue & Retention data app. Pushes to `semantic_layer/workspace/**` trigger the GitHub Actions publish and Publisher rebuild/deploy path.
 
 ![MotherDuck schemas used by the semantic layer](PICTURES/Mother%20Duck.png)
 
-*MotherDuck holds the raw and transformed tables; the semantic packages read the `marts` schema in `data_warehouse_demo`.*
+*MotherDuck holds the raw, staging, intermediate and transformed tables for all three domains; the semantic packages read the `marts` schema in `data_warehouse_demo`, including the eight `subscription_b2b_*` marts.*
 
 ![Credible comics package at version 0.1.2](PICTURES/Credible.png)
 
@@ -176,6 +207,7 @@ The semantic layer sits on top of the dbt marts in MotherDuck. It is version-con
 | --- | --- | --- | --- |
 | XKCD | `comics_ingestion_job` | `comics_transformation_job` | Cloud Scheduler `POST /wake` at 08:00 UTC on the 1st; sensor on `raw_comics_v2` |
 | Jaffle Shop | `jaffle_shop_ingestion_job` | `jaffle_shop_transformation_job` | Manual/local run; sensor on `raw_supplies`, the final seed |
+| Subscription B2B | `subscription_b2b_ingestion_job` | `subscription_b2b_transformation_job` | Manual/local run; six chained seeds end with `fx_rates_missing`; no sensor |
 
 ```mermaid
 sequenceDiagram
@@ -198,11 +230,11 @@ sequenceDiagram
   T->>M: build staging/intermediate/marts
 ```
 
-Jaffle Shop follows the same handoff pattern: six chained seeds replace the XKCD API/R2 step, and the final seed triggers its transformation job.
+Jaffle Shop and Subscription B2B follow the same handoff pattern: six chained seeds replace the XKCD API/R2 step. Jaffle Shop's final seed `raw_supplies` triggers its transformation job through a sensor; Subscription B2B runs its transformation job manually/locally after ingestion.
 
-![Dagster global asset lineage for the XKCD and Jaffle Shop domains](PICTURES/Dagster%20Lineage.png)
+![Dagster global asset lineage for the XKCD, Jaffle Shop and Subscription B2B domains](PICTURES/Dagster%20Lineage.png)
 
-*Dagster's global asset lineage shows both domains, from raw assets through their final marts.*
+*Dagster's global asset lineage shows all three domains: 6 `comics` assets, 26 `jaffle_shop` assets and 32 `subscription_b2b` assets (expanded in the sidebar), plus the manual taxonomy asset. The `subscription_b2b_ingestion_job` and `subscription_b2b_transformation_job` are exposed on the Jobs page.*
 
 ```mermaid
 flowchart LR
@@ -241,8 +273,8 @@ Three things ship into production, at two very different levels of automation:
 
 | Path | What ships | What starts it | Automation |
 | --- | --- | --- | --- |
-| **Data refresh** | Tables in MotherDuck: `staging` → `intermediate` → `marts` | `jaffle_shop_transformation_job` in Dagster (manual today), or `POST /wake` → sensor → `comics_transformation_job` for XKCD | manual — a person or Cloud Scheduler launches the Dagster job |
-| **Semantic layer release** | The `comics` and `jaffle_shop` Malloy packages on Credible, then the Malloy Publisher revision that serves them | Any `git push` to `main` that touches `semantic_layer/workspace/**` | fully automated — GitHub Actions runs every step, including the version bump |
+| **Data refresh** | Tables in MotherDuck: `staging` → `intermediate` → `marts` | `jaffle_shop_transformation_job` or `subscription_b2b_transformation_job` in Dagster (manual today), or `POST /wake` → sensor → `comics_transformation_job` for XKCD | manual — a person or Cloud Scheduler launches the Dagster job |
+| **Semantic layer release** | The `comics`, `jaffle_shop`, and `subscription_b2b` Malloy packages on Credible, then the Malloy Publisher revision that serves them | Any `git push` to `main` that touches `semantic_layer/workspace/**` | fully automated — GitHub Actions runs every step, including the version bump |
 | **Orchestrator release** | The `analytics-dagster` Cloud Run image: Dagster, dbt, the wake API, nginx and Litestream in one container | A merge to `main` that touches the orchestration, dbt, docker or build inputs | automated — GitHub Actions validates the definitions and runs `scripts/deploy_dagster.sh`, which builds, deploys and re-points both Scheduler jobs; the script is also the break-glass path (see [How Dagster itself gets deployed](#how-dagster-itself-gets-deployed)) |
 
 The semantic layer writes no data: it describes the `marts.*` tables dbt already built. So the order is **refresh the data first, release the semantics second**. A release published before a refresh still passes every gate below — it just describes yesterday's numbers.
@@ -267,7 +299,7 @@ flowchart TB
     direction TB
     S4["4. Cloud Build image<br/>malloy-publisher-mcp:sha-&lt;commit&gt;<br/>semantic_layer/workspace copied into the build context"]
     S5["5. New Cloud Run revision<br/>traffic forced to 100% and asserted"]
-    S6["6. Smoke test GET /api/v0/status<br/>operationalState=serving, comics and jaffle_shop loaded"]
+    S6["6. Smoke test GET /api/v0/status<br/>operationalState=serving, all 3 packages loaded"]
     S4 --> S5 --> S6
   end
 
@@ -287,15 +319,15 @@ The gates run shallow to deep: parse first, then build, then serve, then answer 
 
 | Gate | Where it runs | Command / file | Green means | Red means |
 | --- | --- | --- | --- | --- |
-| **1. Change detection** | Actions → `deploy.yaml`, `bump` job | `scripts/detect_changed_packages.py <before> <head>` | only the packages whose files changed are rebuilt, so a `comics` edit does not republish `jaffle_shop` | a changed file has no `publisher.json` above it, or the change landed outside `semantic_layer/workspace/**` |
+| **1. Change detection** | Actions → `deploy.yaml`, `bump` job | `scripts/detect_changed_packages.py <before> <head>` | only the packages whose files changed are rebuilt, so a `comics` edit does not republish `jaffle_shop` or `subscription_b2b` | a changed file has no `publisher.json` above it, or the change landed outside `semantic_layer/workspace/**` |
 | **2. Version bump** | `.github/workflows/bump-package-versions.yml` | `scripts/bump_versions.py`, then a bot commit | `publisher.json` holds a version Credible has never seen; published versions are immutable, so the bump is what makes a republish possible at all | the bot app secrets are missing, or the push raced another commit |
 | **3. Publish and compile** | `.github/workflows/publish-packages.yml` → `scripts/cred_publish.sh` | `cred publish --yes --set-latest` | every `.malloy` file parses, every `rename:` target exists on its physical table, every explore compiles, and Credible creates the version | **this is the only place Malloy is compiled in CI** — a stale column name fails here, before Publisher ever sees the code |
 | **4. Image build** | `.github/workflows/deploy-publisher.yml` | `gcloud builds submit` after `scripts/sync_semantic_layer.sh` | the Publisher image contains exactly this repo's `semantic_layer/workspace` | a package was not copied into the build context |
 | **5. Revision and traffic** | same workflow | `gcloud run deploy` + `gcloud run services update-traffic` | a new revision exists **and** 100% of traffic is on it, so the smoke test cannot pass against the previous revision | a stale control-plane response left the old revision serving |
-| **6. Smoke test** | same workflow | `curl /api/v0/status`, parsed as JSON | the service is `serving`, both `comics` and `jaffle_shop` appear in `packages[]`, and `loadErrors` is empty | the container is up but a package failed to load — usually a connection or compile problem inside `workspace/`, or a `marts` table that no longer matches the package |
+| **6. Smoke test** | same workflow | `curl /api/v0/status`, parsed as JSON | the service is `serving`, all three packages (`comics`, `jaffle_shop`, `subscription_b2b`) appear in `packages[]`, and `loadErrors` is empty | the container is up but a package failed to load — usually a connection or compile problem inside `workspace/`, or a `marts` table that no longer matches the package |
 | **7. Data check** (manual) | your terminal | `POST …/models/…/query` | the deployed explore returns the same numbers dbt produces | the package compiles but reads the wrong tables, or the data refresh never ran |
 
-Gates 1–6 are plumbing: they prove the code compiles, the image is current, and the service answers. **Only gate 7 proves the semantics** — that `cafe_bridge_explore` returns 686 orders and 7,226.67 revenue for the `cafe_orders` stage, matching `dbt build`.
+Gates 1–6 are plumbing: they prove the code compiles, the image is current, and the service answers. **Only gate 7 proves the semantics** — for example that `cafe_bridge_explore` returns 686 orders and 7,226.67 revenue for the `cafe_orders` stage, or that `subscription_b2b_subscription_lines_daily_explore` returns 189,800 / 327,025 / 335,125 / 337,775 at the quarter-end dates, matching dbt.
 
 ### Where the dbt tests run (they are not in CI)
 
@@ -392,7 +424,7 @@ Four failures I actually hit while shipping this, and what each one taught:
 | `cred publish` fails while renaming a key: `_key_cafe_customers` "not found" on `marts.cafe_customers`, even though the column exists | 3 | Credible compiles against a **cached table description**, so a column added or renamed by the latest dbt run is invisible until the cache expires | qualify the source with the database: `motherduck.table('data_warehouse_demo.marts.cafe_customers')`. The changed table reference invalidates the description, so the compile is deterministic instead of lucky |
 | `404 {"message":"Query target is not queryable."}` from the query endpoint | 7 | either the model path is not in the revision currently serving (release still rolling), or the query uses a joined-source measure without qualifying it (`Order_Count` instead of `cafe_orders.Order_Count`) | wait for gates 5–6, then take the exact `packageName` and `path` from `GET …/packages/<pkg>/models`, and qualify joined measures |
 | Run stuck at `STARTED`, `stepsSucceeded: 0`, `stepsFailed: 1`, one step `domain_data_products` failing with `DagsterExecutionInterruptedError` | data refresh | the run was launched straight over GraphQL on the autoscaled Dagster service and the Cloud Run instance idled out mid-run, killing the dbt process before Dagster could record a terminal status | use `POST /wake` (it holds the request open for up to 1,500 s) or launch from the Dagster UI while the instance is warm, then re-run the job — a run left in this state never resolves itself |
-| `Publisher did not reach a serving state with both packages` | 6 | the image shipped without one package, or `/api/v0/status` never reached `serving` | check `sync_semantic_layer.sh` output in the build log, then the Cloud Run logs for the package load error |
+| `Publisher did not reach a serving state with all three packages` | 6 | the image shipped without one package, or `/api/v0/status` never reached `serving` | check `sync_semantic_layer.sh` output in the build log, then the Cloud Run logs for the package load error |
 
 ### Watching a release
 
@@ -451,15 +483,18 @@ The package-side rules that make this train safe (immutable versions, one owner 
 
 | Check | Result |
 | --- | --- |
-| `dg list defs` | Resolves four domain-scoped jobs, two sensors, and one schedule |
+| `dg list defs` | Resolves all three domains (six domain ingestion/transformation jobs plus the manual taxonomy job), two sensors, and one schedule |
 | `dbt parse --target motherduck_dev` | Validates the dbt project |
+| `dbt build --select path:models/subscription_b2b path:tests/subscription_b2b` | 26 models OK; 111 tests (107 pass, 4 expected warnings); mart rows 14 / 16 / 6 / 81 / 35 / 1,157 / 12,167 / 7,300 |
+| Local Malloy Publisher | `comics`, `jaffle_shop`, and `subscription_b2b` load with `loadErrors: []`; all 3 Subscription B2B explores return §2 values |
+| Subscription B2B app | Served at `/environments/analytics/packages/subscription_b2b/index.html`; default tiles match §2; no browser console errors |
 | Local XKCD run | 3,302 comics loaded and 3,302 rows in the comics mart; counts grow with each scheduled run |
 | MotherDuck raw table | `ingest_xkcd.raw_comics_v2` |
 | Cloud Run | One container serves the Dagster UI and dbt docs |
 
-![dbt docs showing the xkcd_duckdb.raw_comics_v2 source, its description, columns, and Dagster asset key](PICTURES/DBT%20Documentation.png)
+![dbt docs showing the subscription_b2b_account_revenue mart, its description, columns, and upstream dependency](PICTURES/DBT%20Documentation.png)
 
-*dbt docs expose source descriptions, columns, and the linked Dagster asset key.*
+*dbt docs now expose all three domains; shown is the `subscription_b2b_account_revenue` mart with its description, columns, tests and upstream `int_subscription_b2b_account_revenue` dependency.*
 
 ## Quick start
 
@@ -474,7 +509,7 @@ cd ingestion/orchestration_dagster
 dg dev
 ```
 
-Open `http://localhost:3000` and run `comics_ingestion_job` or `jaffle_shop_ingestion_job`.
+Open `http://localhost:3000` and run `comics_ingestion_job`, `jaffle_shop_ingestion_job`, or `subscription_b2b_ingestion_job` (then `subscription_b2b_transformation_job` after the seeds).
 
 The repository-root `.venv` is the single environment for the whole project. It contains Dagster, dbt, and every dependency from `ingestion/orchestration_dagster/uv.lock`. Because `uv` normally creates the environment next to `pyproject.toml`, dependency updates must be synced into the active root environment with `uv sync --project ingestion/orchestration_dagster --active`. Run `dg` and `dbt` from `ingestion/orchestration_dagster` so Dagster finds its `defs` directory.
 
@@ -544,6 +579,22 @@ Two notes:
   layer that owns the tested model. The domain total is the authoritative number.
 
 Layer and model naming follow one rule per folder — `staging/stg_cafe_*`, `intermediate/int_cafe_*`, `marts/cafe_*`, each with a single schema YAML (`_stg_cafe_models.yml`, `_int_cafe_models.yml`, `_cafe_models.yml`). The key contract these intermediate tests enforce is documented in the USS implementation plan (section 12 of the local documentation set, which is not versioned in GitHub).
+
+### Run subscription_b2b models locally
+
+```bash
+set -a; source .env; set +a
+source .venv/bin/activate
+cd transformation_dbt/domain_data_products
+
+dbt seed --select raw_subscription_b2b_accounts raw_subscription_b2b_account_segment_history \
+                  raw_subscription_b2b_products raw_subscription_b2b_subscription_lines \
+                  raw_subscription_b2b_fx_rates fx_rates_missing
+dbt build --select path:models/subscription_b2b path:tests/subscription_b2b
+# 26 models OK; 111 tests: 107 pass, 4 expected warnings (orphan A099 relationships)
+```
+
+The Subscription B2B marts are dimensional only: 5 dimensions + 3 facts, no Unified Star Schema bridge. See [`SUBSCRIPTION_B2B_MODELS.md`](transformation_dbt/domain_data_products/models/subscription_b2b/SUBSCRIPTION_B2B_MODELS.md) for the full layer and schema documentation.
 
 ## Repository map
 

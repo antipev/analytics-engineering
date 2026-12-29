@@ -1,0 +1,174 @@
+version: 2
+models:
+- name: dedup_subscription_b2b_account_segment_history
+  description: Account segment history source, deduplicated on (account_id, valid_from).
+- name: dedup_subscription_b2b_accounts
+  description: Accounts source, deduplicated on account_id.
+- name: dedup_subscription_b2b_fx_rates
+  description: FX rates source, deduplicated on (rate_month, currency) dropping the
+    out-of-range duplicate.
+- name: dedup_subscription_b2b_products
+  description: Products source, deduplicated on product_id.
+- name: dedup_subscription_b2b_subscription_lines
+  description: Subscription lines source, deduplicated on line_id.
+- name: stg_subscription_b2b_account_segment_history
+  description: Customer segment per account per period, cleaned from raw source.
+  columns:
+  - name: _key_account_segment_history
+    description: Surrogate key (account_id, valid_from).
+    data_tests:
+    - unique
+    - not_null
+  - name: account_id
+    description: Account identifier.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('stg_subscription_b2b_accounts')
+          field: account_id
+  - name: segment
+    description: Segment during this period.
+    data_tests:
+    - not_null
+  - name: valid_from
+    description: First day of the period.
+    data_tests:
+    - not_null
+  - name: valid_to
+    description: First day of the next period (exclusive). Null for current segment.
+- name: stg_subscription_b2b_accounts
+  description: One row per account (customer or prospect), cleaned from raw source.
+  columns:
+  - name: _key_accounts
+    description: Surrogate key (account_id).
+    data_tests:
+    - unique
+    - not_null
+  - name: account_id
+    description: Account identifier.
+    data_tests:
+    - not_null
+  - name: account_name
+    description: Company name.
+    data_tests:
+    - not_null
+  - name: account_type
+    description: Customer or Internal.
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - Customer
+          - Internal
+  - name: region
+    description: Sales region (uppercased).
+  - name: created_date
+    description: Date the account was created in the CRM.
+- name: stg_subscription_b2b_fx_rates
+  description: Monthly exchange rates, deduplicated and filled with the missing GBP
+    rate.
+  columns:
+  - name: _key_fx_rates
+    description: Surrogate key (rate_month, currency).
+    data_tests:
+    - unique
+    - not_null
+  - name: rate_month
+    description: First day of the month.
+    data_tests:
+    - not_null
+  - name: currency
+    description: Currency code.
+    data_tests:
+    - not_null
+  - name: usd_per_unit
+    description: US dollars per one unit of the currency.
+    data_tests:
+    - not_null
+- name: stg_subscription_b2b_products
+  description: Product catalogue, cleaned from raw source.
+  columns:
+  - name: _key_products
+    description: Surrogate key (product_id).
+    data_tests:
+    - unique
+    - not_null
+  - name: product_id
+    description: Product identifier.
+    data_tests:
+    - not_null
+  - name: product_name
+    description: Product name.
+  - name: product_family
+    description: Platform, Monitoring, Developer Tools or Services.
+  - name: revenue_type
+    description: recurring (annual subscription) or one_time (fixed fee).
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - recurring
+          - one_time
+  - name: unit
+    description: What the quantity counts (license, domain, seat or engagement).
+- name: stg_subscription_b2b_subscription_lines
+  description: One row per product on a contract, cleaned from raw source.
+  columns:
+  - name: _key_subscription_lines
+    description: Surrogate key (line_id).
+    data_tests:
+    - unique
+    - not_null
+  - name: line_id
+    description: Line identifier.
+    data_tests:
+    - not_null
+  - name: contract_id
+    description: Contract the line belongs to.
+    data_tests:
+    - not_null
+  - name: account_id
+    description: Account that bought it.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('stg_subscription_b2b_accounts')
+          field: account_id
+        config:
+          severity: warn
+  - name: product_id
+    description: Product.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('stg_subscription_b2b_products')
+          field: product_id
+  - name: start_date
+    description: First day of service.
+    data_tests:
+    - not_null
+  - name: end_date
+    description: Last day of service (inclusive).
+    data_tests:
+    - not_null
+  - name: currency
+    description: Currency of the price.
+    data_tests:
+    - not_null
+  - name: status
+    description: active, or void if the line was entered in error.
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - active
+          - void
+  - name: is_inverted_dates
+    description: Flag for end_date < start_date (L34).
+  - name: is_fractional_quantity
+    description: Flag for non-integer quantity (25.5).

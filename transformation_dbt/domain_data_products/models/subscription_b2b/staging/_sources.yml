@@ -1,0 +1,117 @@
+version: 2
+
+sources:
+- name: raw
+  description: Raw Subscription B2B subscription export loaded by dbt seeds.
+  tables:
+  - name: accounts
+    description: One row per account (a company that is a customer or a prospect).
+    config:
+      meta:
+        dagster:
+          asset_key:
+          - raw_subscription_b2b_accounts
+    columns:
+    - name: account_id
+      description: Account identifier.
+    - name: account_name
+      description: Company name.
+    - name: account_type
+      description: Customer or Internal.
+    - name: industry
+      description: Industry.
+    - name: billing_country
+      description: Billing country.
+    - name: region
+      description: Sales region (North America, EMEA or APAC).
+    - name: created_date
+      description: Date the account was created in the CRM.
+    identifier: raw_subscription_b2b_accounts
+  - name: account_segment_history
+    description: Customer segment (SMB, Mid-Market, Enterprise) of each account over
+      time.
+    config:
+      meta:
+        dagster:
+          asset_key:
+          - raw_subscription_b2b_account_segment_history
+    columns:
+    - name: account_id
+      description: Account identifier.
+    - name: segment
+      description: Segment during this period.
+    - name: valid_from
+      description: First day of the period.
+    - name: valid_to
+      description: First day of the next period (exclusive). Empty for the current
+        segment.
+    identifier: raw_subscription_b2b_account_segment_history
+  - name: products
+    description: Product catalogue.
+    config:
+      meta:
+        dagster:
+          asset_key:
+          - raw_subscription_b2b_products
+    columns:
+    - name: product_id
+      description: Product identifier.
+    - name: product_name
+      description: Product name.
+    - name: product_family
+      description: Platform, Monitoring, Developer Tools or Services.
+    - name: revenue_type
+      description: recurring (annual subscription) or one_time (fixed fee).
+    - name: unit
+      description: What the quantity counts (license, domain, seat or engagement).
+    identifier: raw_subscription_b2b_products
+  - name: subscription_lines
+    description: One row per product on a contract.
+    config:
+      meta:
+        dagster:
+          asset_key:
+          - raw_subscription_b2b_subscription_lines
+    columns:
+    - name: line_id
+      description: Line identifier.
+    - name: contract_id
+      description: Contract the line belongs to.
+    - name: account_id
+      description: Account that bought it.
+    - name: product_id
+      description: Product.
+    - name: start_date
+      description: First day of service.
+    - name: end_date
+      description: Last day of service (inclusive).
+    - name: quantity
+      description: Number of units.
+    - name: annual_unit_price
+      description: Price per unit per year (recurring) or fee per unit (one-time),
+        in the line's currency.
+    - name: discount_pct
+      description: Discount as a fraction (0.1 = 10%).
+    - name: currency
+      description: Currency of the price.
+    - name: status
+      description: active, or void if the line was entered in error.
+    - name: renewal_of_line_id
+      description: For a renewal, the line it renews. Empty otherwise.
+    identifier: raw_subscription_b2b_subscription_lines
+  - name: fx_rates
+    description: Monthly exchange rates, one rate per currency per month.
+    config:
+      meta:
+        dagster:
+          asset_key:
+          - raw_subscription_b2b_fx_rates
+    columns:
+    - name: rate_month
+      description: First day of the month.
+    - name: currency
+      description: Currency code.
+    - name: usd_per_unit
+      description: US dollars per one unit of the currency.
+    identifier: raw_subscription_b2b_fx_rates
+  schema: ingest_subscription_b2b

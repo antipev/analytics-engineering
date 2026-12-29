@@ -1,0 +1,17 @@
+import '../1_raw_views/config.malloy'
+
+#(doc) "Account segment history dimension (SCD) - thin pass-through from int_subscription_b2b_account_segment_history. Grain: one row per account per segment period - account_id, segment, valid_from (first day of the period), valid_to (first day of the next period, exclusive). account_id is FK to subscription_b2b_accounts.account_id (many history rows per account)."
+source: subscription_b2b_account_segment_history is subscription_b2b_account_segment_history_raw extend {
+  rename:
+    #(doc) "Account identifier."
+    `Account_Id`                  is account_id
+    #(doc) "Segment during this period."
+    `Segment`                     is segment
+    #(doc) "First day of the period."
+    `Valid_From`                  is valid_from
+    #(doc) "First day of the next period (exclusive)."
+    `Valid_To`                    is valid_to
+    #(doc) "Deterministic surrogate key for the account segment history row (account_id, valid_from)."
+    `_Key_Account_Segment_History` is _key_account_segment_history
+
+}

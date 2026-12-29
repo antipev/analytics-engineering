@@ -15,7 +15,8 @@
       ],
       "packages": [
         { "name": "comics", "location": "./workspace/comics" },
-        { "name": "jaffle_shop", "location": "./workspace/jaffle_shop" }
+        { "name": "jaffle_shop", "location": "./workspace/jaffle_shop" },
+        { "name": "subscription_b2b", "location": "./workspace/subscription_b2b" }
       ]
     }
   ]

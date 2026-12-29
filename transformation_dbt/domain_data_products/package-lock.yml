@@ -1,5 +1,9 @@
 packages:
   - name: dbt_utils
     package: dbt-labs/dbt_utils
-    version: 1.4.1
-sha1_hash: 0630676fdcd06ae775aae028e27c1f944e792c18
+    version: 1.4.2
+  - git: https://github.com/dbt-labs/dbt-agent-skills.git
+    name: dbt_agent_skills
+    revision: b8facde20b7a92c40ce3e6b86b71c4b92aa44040
+    subdirectory: skills/dbt
+sha1_hash: d21892bd334a852f05dafd8b95667e49ae9b40b5

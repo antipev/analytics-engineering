@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subscription B2B — Revenue &amp; Retention</title>
+<style>
+  :root{
+    --brand:#16324f; --brand2:#148f8f; --accent:#d95d39; --amber:#d99a1e;
+    --bg:#f4f6f8; --card:#ffffff; --border:#e3e8ee; --muted:#6b7683;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:#22303c;line-height:1.5}
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 20px 56px}
+  header h1{margin:0 0 4px;font-size:28px;color:var(--brand)}
+  header p{margin:0 0 14px;color:var(--muted);max-width:940px;font-size:14px}
+  .badge{display:inline-block;padding:5px 12px;border-radius:999px;background:#e8f5e9;color:#1b5e20;
+         font-weight:600;font-size:13px;margin-bottom:16px}
+  .badge.loading{background:#e3f2fd;color:#0d47a1}
+  .badge.error{background:#fdecea;color:#b71c1c}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--brand2);border-radius:12px;
+       padding:14px 16px;box-shadow:0 1px 3px rgba(20,40,70,.06)}
+  .kpi .lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600}
+  .kpi .val{font-size:23px;font-weight:700;margin-top:3px;color:var(--brand)}
+  .kpi .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .controls{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:18px;
+            display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;box-shadow:0 1px 3px rgba(20,40,70,.06)}
+  .ctl{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
+  .ctl input,.ctl select{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:14px;min-width:145px;
+                          color:#22303c;background:#fff;font-weight:400}
+  .btn{border:1px solid var(--brand2);background:#fff;color:var(--brand2);border-radius:8px;padding:8px 14px;
+       font-size:14px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--brand2);color:#fff}
+  .btn.ghost{border-color:var(--border);color:var(--muted)}
+  .btn.ghost:hover{background:var(--muted);color:#fff}
+  .spacer{flex:1}
+  .checkpoints{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin-bottom:16px}
+  .cp-title{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600;
+            display:flex;align-items:center;padding-right:4px}
+  .checkpoint{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 14px;min-width:120px}
+  .cp-date{font-size:11.5px;color:var(--muted)}
+  .cp-val{font-size:16px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
+  .substrip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 16px;
+            margin-bottom:18px;font-size:13px;color:#33414e}
+  .substrip b{color:var(--brand)}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;
+         box-shadow:0 1px 3px rgba(20,40,70,.06);min-width:0}
+  .panel.span2{grid-column:1 / -1}
+  .panel .hdr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+  .panel h3{margin:0;font-size:15.5px;color:var(--brand)}
+  .panel .hint{font-size:11.5px;color:var(--muted);text-align:right}
+  .chartwrap{position:relative;height:300px}
+  .chartwrap.tall{height:360px}
+  .chartwrap.short{height:250px}
+  .note{margin:8px 0 0;font-size:12px;color:var(--muted)}
+  .tablewrap{max-height:390px;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  thead th{position:sticky;top:0;background:#fafbfc;text-align:left;font-weight:600;color:var(--muted);
+           font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;padding:8px 10px;border-bottom:1px solid var(--border)}
+  tbody td{padding:7px 10px;border-bottom:1px solid #f0f3f6}
+  tbody tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.rate{font-weight:600}
+  .empty{padding:18px;text-align:center;color:var(--muted)}
+  .diagnostics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .diagnostics div{background:#fafbfc;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .diagnostics .v{font-size:17px;font-weight:700;color:var(--brand)}
+  .diagnostics .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .diagnostics .s{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .section-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);
+                 font-weight:700;margin:14px 0 6px}
+  footer{margin-top:24px;font-size:12px;color:var(--muted);text-align:center}
+  .is-busy .panel{opacity:.55;transition:opacity .15s}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}.chartwrap{height:270px}.diagnostics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Subscription B2B — Revenue &amp; Retention</h1>
+    <p>Customer-scope ARR, growth, retention and line health from the eight Subscription B2B dimensional marts.
+      Scope and assumptions: customer scope excludes Internal, test and orphan accounts; <b>EMEA</b> and
+      <b>EUROPE</b> remain separate; ARR uses the account's current segment; FX uses the line start month.</p>
+  </header>
+
+  <div id="status" class="badge loading">Loading…</div>
+
+  <section class="controls">
+    <label class="ctl">As-of date
+      <input type="date" id="asOf" min="2024-07-01" max="2027-08-31" value="2026-09-30">
+    </label>
+    <label class="ctl">Region
+      <select id="region">
+        <option value="">All regions</option>
+        <option value="APAC">APAC</option>
+        <option value="EMEA">EMEA</option>
+        <option value="EUROPE">EUROPE</option>
+        <option value="NA">NA</option>
+        <option value="NORTH AMERICA">NORTH AMERICA</option>
+      </select>
+    </label>
+    <label class="ctl">Segment
+      <select id="segment">
+        <option value="">All segments</option>
+        <option value="Enterprise">Enterprise</option>
+        <option value="Mid-Market">Mid-Market</option>
+        <option value="SMB">SMB</option>
+      </select>
+    </label>
+    <label class="ctl">Product family
+      <select id="product">
+        <option value="">All product families</option>
+        <option value="Platform">Platform</option>
+        <option value="Monitoring">Monitoring</option>
+        <option value="Developer Tools">Developer Tools</option>
+        <option value="Services">Services</option>
+      </select>
+    </label>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="resetBtn" type="button">Reset</button>
+    <button class="btn" id="csvBtn" type="button">Download accounts (CSV)</button>
+  </section>
+
+  <div class="kpis" id="kpis"></div>
+  <div class="checkpoints" id="checkpoints"></div>
+  <div class="substrip" id="substrip">Loading…</div>
+
+  <div class="grid" id="grid">
+    <section class="panel span2">
+      <div class="hdr"><h3>Customer ARR — trailing 12 months</h3><span class="hint" id="trendHint">daily · customer scope · recurring lines</span></div>
+      <div class="chartwrap"><canvas id="chartArrTrend"></canvas></div>
+      <p class="note">Point-in-time customer ARR: recurring lines in service on each calendar date, converted to USD at the line start-month FX rate.</p>
+    </section>
+
+    <section class="panel">
+      <div class="hdr"><h3>ARR by region × product family</h3><span class="hint" id="regionNote"></span></div>
+      <div class="chartwrap tall"><canvas id="chartRegionProduct"></canvas></div>
+      <p class="note">Customer scope, recurring lines at the as-of date. Regions are not merged.</p>
+    </section>
+
+    <section class="panel">
+      <div class="hdr"><h3>Net vs gross revenue retention</h3><span class="hint">12 months ending 2026-09-30</span></div>
+      <div class="chartwrap tall"><canvas id="chartNrrGrr"></canvas></div>
+      <p class="note" id="nrrNote">Question 2 from the account-revenue explore; ratios shown as percentages.</p>
+    </section>
+
+    <section class="panel">
+      <div class="hdr"><h3>Paying vs in-service customers</h3><span class="hint" id="payingHint">daily · customer scope</span></div>
+      <div class="chartwrap short"><canvas id="chartPayingTrend"></canvas></div>
+      <p class="note">Paying = customer account with ARR above zero; in service = customer account with any product in service, including one-time services.</p>
+    </section>
+
+    <section class="panel">
+      <div class="hdr"><h3>ARR by product family</h3><span class="hint">as-of date</span></div>
+      <div class="chartwrap short"><canvas id="chartProductMix"></canvas></div>
+      <p class="note">Customer-scope recurring ARR share across the product families.</p>
+    </section>
+
+    <section class="panel">
+      <div class="hdr"><h3>Top accounts by ARR</h3><span class="hint" id="topNote"></span></div>
+      <div class="chartwrap"><canvas id="chartTopAccounts"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <div class="hdr"><h3>Line diagnostics</h3><span class="hint">line grain · contract-level · not date-filtered</span></div>
+      <div class="diagnostics" id="diagnostics"></div>
+      <div class="section-label">Lines by currency</div>
+      <div class="tablewrap" style="max-height:170px">
+        <table id="currencyTable">
+          <thead><tr><th>Currency</th><th class="num">Lines</th><th class="num">Active</th><th class="num">Active recurring ARR</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel span2">
+      <div class="hdr"><h3>Customer accounts at as-of date</h3><span class="hint">sorted by ARR · customer scope</span></div>
+      <div class="tablewrap">
+        <table id="accountTable">
+          <thead>
+            <tr>
+              <th>Account ID</th><th>Account</th><th>Segment</th><th>Region</th>
+              <th class="num">ARR</th><th class="num">Share</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <footer>Subscription B2B · Malloy Publisher data app · numbers come from the three original dimensional explores</footer>
+</div>
+
+<script src="/sdk/publisher.js"></script>
+<script src="vendor/chart.umd.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

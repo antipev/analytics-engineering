@@ -33,6 +33,25 @@ semantic_layer/
         │   └── supplies.malloy
         └── 3_explores/
             └── cafe_bridge_explore.malloy
+    └── subscription_b2b/
+        ├── publisher.json          # Credible package manifest
+        ├── 1_raw_views/
+        │   └── config.malloy       # MotherDuck table mappings (8 marts)
+        ├── 2_refinements/
+        │   ├── account_revenue.malloy
+        │   ├── account_segment_history.malloy
+        │   ├── accounts.malloy
+        │   ├── currency_rates.malloy
+        │   ├── dates.malloy
+        │   ├── products.malloy
+        │   ├── subscription_lines.malloy
+        │   └── subscription_lines_daily.malloy
+        ├── 3_explores/
+        │   ├── subscription_b2b_account_revenue_explore.malloy
+        │   ├── subscription_b2b_subscription_lines_explore.malloy
+        │   └── subscription_b2b_subscription_lines_daily_explore.malloy
+        └── 4_analysis/
+            └── subscription_b2b_analysis.malloynb
 ```
 
 The layered layout follows the same pattern as the reference Publisher
@@ -46,9 +65,11 @@ workspace:
 
 > **Publisher deprecation note (2026-10-21):** Publisher logs
 > `"explores" in publisher.json is deprecated` when it loads these packages.
-> The current behavior is preserved: each package still exposes exactly one
-> source (`comics_explore` and `cafe_bridge_explore`), and both return rows through
-> Publisher and Credible. The supported replacement is an `index.malloy` file at
+> The current behavior is preserved: `comics` and `jaffle_shop` each expose one
+> source (`comics_explore` and `cafe_bridge_explore`), and `subscription_b2b`
+> exposes one source per explore file (account revenue, subscription lines, and
+> subscription lines daily). All return rows through Publisher and Credible. The
+> supported replacement is an `index.malloy` file at
 > the package root, but the migration is deliberately **not** part of TASK-09 or
 > GATE-10. It changes the published package surface and must be validated in both
 > serving paths before adoption. See TASK-09a in
@@ -103,6 +124,14 @@ The following tables must exist before Publisher can load or query the packages:
 - `marts.cafe_products`
 - `marts.cafe_supplies`
 - `marts.cafe_bridge`
+- `marts.subscription_b2b_accounts`
+- `marts.subscription_b2b_account_segment_history`
+- `marts.subscription_b2b_currency_rates`
+- `marts.subscription_b2b_dates`
+- `marts.subscription_b2b_products`
+- `marts.subscription_b2b_subscription_lines`
+- `marts.subscription_b2b_subscription_lines_daily`
+- `marts.subscription_b2b_account_revenue`
 
 The packages read the `marts` schema **only**: no `intermediate` and no `staging`
 dependency. Every `marts.cafe_*` table now publishes its own `_key_cafe_*` columns as
@@ -112,6 +141,31 @@ declares `primary_key: _key_cafe_<table>`, and `cafe_bridge_explore` maps a brid
 to the mart's own id — `_Key_cafe_orders = cafe_orders.Order_id`, … ,
 `_Key_cafe_supplies = cafe_supplies.Supply_uuid` — so there is no helper view, no
 synthetic `_Key_cafe_*` dimension on the refinements, and no `intermediate` object.
+
+The `subscription_b2b` package is dimensional only and intentionally has **no
+Unified Star Schema bridge** (`int_bridge`, `marts.bridge`, bridge tests, and
+bridge Malloy are all excluded). It reads the eight `marts.subscription_b2b_*`
+tables above. The five dimension refinements and three fact refinements carry
+only the original renames, dimensions, and join-free measures — **no joins and
+no invented measures or views**. The three explores reproduce the original
+dimensional Malloy files, adding only the joins and original question
+views/metrics:
+
+- `subscription_b2b_account_revenue_explore` — reproduces `fct_account_revenue.malloy`
+  (`Total_Annual_Recurring_Revenue_USD`, account counts, `Active_Paying_Customers`,
+  and `Question_2_Net_And_Gross_Revenue_Retention_By_Segment`)
+- `subscription_b2b_subscription_lines_explore` — reproduces
+  `fct_subscription_lines.malloy` (line counts, active recurring lines,
+  missing-account lines, and `Active_Recurring_ARR_USD`)
+- `subscription_b2b_subscription_lines_daily_explore` — reproduces
+  `fct_subscription_lines_daily.malloy` (line-days, active lines, ARR,
+  `Active_Paying_Customers`, `Active_Customers_In_Service`, and the original
+  Q1/Q3 views)
+
+`4_analysis/subscription_b2b_analysis.malloynb` imports all three explores and
+runs the original Q1/Q2/Q3 views and line-grain measures only. The
+`subscription_b2b` package reads only those eight marts; it does not depend on
+any other `marts` table.
 
 The MotherDuck token belongs in the repository-root `.env` as
 `MOTHERDUCK_TOKEN`. Never commit the token or a populated Publisher config.
@@ -183,15 +237,27 @@ npx --yes @malloy-publisher/server@0.0.244 \
   --init
 ```
 
-Open `http://localhost:4000`, confirm both packages load without errors, and
-query `comics_explore` and `cafe_bridge_explore` to verify
-MotherDuck connectivity. Stop the server with `Ctrl+C`.
+> **Publisher version note (checked 2026-12-28):** the local pin and this
+> machine's tested global install are `@malloy-publisher/server` `0.0.244`
+> (Node `>=20`). The npm registry's current `latest` is `0.31.2`; the newer
+> `0.28.x` and `0.31.x` lines declare Node `>=24` in `engines`. Do not bump
+> this pin alone: upgrade Node to 24+, then re-run package loading, all three
+> explores and the Subscription B2B app before changing the documented version.
+
+Open `http://localhost:4000`, confirm all three packages (`comics`,
+`jaffle_shop`, `subscription_b2b`) load with no `loadErrors`, and query
+`comics_explore`, `cafe_bridge_explore`, and the three `subscription_b2b_*`
+explores to verify MotherDuck connectivity and the §2 acceptance values. For a
+headless check, `GET http://localhost:4000/api/v0/status` reports
+`loadErrors: []`, and `POST /api/v0/environments/analytics/packages/subscription_b2b/models/3_explores/<explore>.malloy/query`
+runs a Malloy query. Stop the server with `Ctrl+C`.
 
 ## Credible publishing
 
 Credible packages are published from `main` by the GitHub Actions workflow using
 `cred publish`. The publishable package roots are
-`semantic_layer/workspace/comics` and `semantic_layer/workspace/jaffle_shop`.
+`semantic_layer/workspace/comics`, `semantic_layer/workspace/jaffle_shop`, and
+`semantic_layer/workspace/subscription_b2b`.
 The workflow bumps the package patch version for every changed package because
 published versions are immutable. Do not publish manually from a laptop once
 CI/CD owns the package; a manual publish consumes the version and forces the

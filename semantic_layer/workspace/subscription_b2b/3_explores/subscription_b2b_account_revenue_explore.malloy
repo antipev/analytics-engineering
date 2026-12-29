@@ -1,0 +1,47 @@
+import '../2_refinements/account_revenue.malloy'
+import '../2_refinements/accounts.malloy'
+import '../2_refinements/dates.malloy'
+
+#(doc) "Recurring revenue per account per calendar date (dbt model marts.subscription_b2b_account_revenue, thin pass-through from int_subscription_b2b_account_revenue). Grain: one row per account per calendar date, recurring lines only - one-time products are excluded. Aggregated from subscription_b2b_subscription_lines_daily (built on the subscription_b2b_subscription_lines snapshot) to answer Question 2 (net and gross revenue retention by segment). Every account in the fact is included (Customer, Internal, test and orphan accounts) - use dim_accounts.Is_Customer for customer scope. The segment carried on this fact is the account's current segment, not point-in-time history, so retention by segment reflects today's segmentation. The ERD link to dim_account_segment_history (account_id, valid_from) is not a join here because this mart has no valid_from column."
+source: subscription_b2b_account_revenue_explore is subscription_b2b_account_revenue extend {
+
+  #(doc) "Account dimension joined on Account_Id (marts.subscription_b2b_accounts). Provides account name, account type, region, industry, billing country and the Finance scope flag Is_Customer."
+  join_one: dim_accounts is subscription_b2b_accounts with Account_Id
+
+  #(doc) "Calendar dimension joined on Calendar_Date to dim_dates.Date (marts.subscription_b2b_dates). Provides year, quarter, month, weekday and the is_past and is_future flags."
+  join_one: dim_dates is subscription_b2b_dates with Calendar_Date
+
+  measure:
+    #(doc) "Finance definition of Active Paying Customers on the selected date: customer accounts (dim_accounts.Is_Customer) with annual recurring revenue above zero. Same metric as Active_Paying_Customers on subscription_b2b_subscription_lines_daily."
+    `Active_Paying_Customers`                          is count(Account_Id) {
+      where: dim_accounts.Is_Customer and Annual_Recurring_Revenue_Usd > 0
+    }
+
+  view:
+    #(doc) "Question 2 - net revenue retention (NRR) and gross revenue retention (GRR) for the 12 months ending 2026-09-30 by customer segment, customer scope. Ratios, not percentages: 1.5230 = 152.3%. Stage 1 reads each customer account's annual recurring revenue on 2025-09-30 and on 2026-09-30. Stage 2 keeps the accounts whose revenue 12 months before D was above zero, then divides the segment's total revenue on D (an account with no revenue on D counts as zero, so churned accounts pull the ratio down) by the segment's total revenue 12 months before D for NRR, and the segment's total revenue on D capped at each account's starting revenue for GRR. Expected answer: Enterprise 1.5230 / 1.0000; Mid-Market 1.2347 / 0.9831; SMB 0.0000 / 0.0000 (churned). Including Internal, test and orphan accounts drags Enterprise NRR down to 1.3357. Run as subscription_b2b_account_revenue_explore -> Question_2_Net_And_Gross_Revenue_Retention_By_Segment."
+    `Question_2_Net_And_Gross_Revenue_Retention_By_Segment` is {
+      where:
+        dim_accounts.Is_Customer,
+        Calendar_Date ? @2025-09-30 | @2026-09-30
+      group_by: Account_Id, Segment
+      aggregate:
+        `Annual_Recurring_Revenue_At_Period_Start_USD` is sum(Annual_Recurring_Revenue_Usd) {
+          where: Calendar_Date ? @2025-09-30
+        }
+        `Annual_Recurring_Revenue_At_Period_End_USD` is sum(Annual_Recurring_Revenue_Usd) {
+          where: Calendar_Date ? @2026-09-30
+        }
+    } -> {
+      where: `Annual_Recurring_Revenue_At_Period_Start_USD` > 0
+      group_by: Segment
+      aggregate:
+        `Net_Revenue_Retention` is
+          sum(`Annual_Recurring_Revenue_At_Period_End_USD`) /
+          nullif(sum(`Annual_Recurring_Revenue_At_Period_Start_USD`), 0)
+
+        `Gross_Revenue_Retention` is
+          sum(least(`Annual_Recurring_Revenue_At_Period_End_USD`, `Annual_Recurring_Revenue_At_Period_Start_USD`)) /
+          nullif(sum(`Annual_Recurring_Revenue_At_Period_Start_USD`), 0)
+      order_by: Segment
+    }
+}

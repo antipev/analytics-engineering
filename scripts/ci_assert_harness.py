@@ -226,7 +226,7 @@ broken = json.dumps({
 })
 healthy = json.dumps({
     "operationalState": "serving",
-    "environments": [{"packages": [{"name": "comics"}, {"name": "jaffle_shop"}, {"name": "thelook_ecommerce"}]}],
+    "environments": [{"packages": [{"name": "comics"}, {"name": "jaffle_shop"}, {"name": "subscription_b2b"}, {"name": "thelook_ecommerce"}]}],
     "loadErrors": [],
 })
 
@@ -236,8 +236,8 @@ code, out = run_step(
      "GCLOUD_FIXTURE": fixture("pub.json", pub_fixture),
      "CURL_FIXTURE": fixture("broken.json", {"api/v0/status": broken})},
     gcloud=GCLOUD_STUB, curl=CURL_STUB, name="check 6a: a package that only appears in loadErrors fails")
-expect(code == 1 and "missing=['jaffle_shop'] loadErrors=['jaffle_shop']" in out,
-       "exit 1 with missing= and loadErrors= naming jaffle_shop")
+expect(code == 1 and "missing=['jaffle_shop', 'subscription_b2b'] loadErrors=['jaffle_shop']" in out,
+       "exit 1 with missing= and loadErrors= naming missing jaffle_shop and subscription_b2b")
 
 code, out = run_step(
     smoke_body,
@@ -245,7 +245,7 @@ code, out = run_step(
      "GCLOUD_FIXTURE": fixture("pub.json", pub_fixture),
      "CURL_FIXTURE": fixture("healthy.json", {"api/v0/status": healthy})},
     gcloud=GCLOUD_STUB, curl=CURL_STUB, name="check 6b: a healthy body passes")
-expect(code == 0 and "serving both semantic packages" in out, "exit 0 and the success line present")
+expect(code == 0 and "serving all three semantic packages" in out, "exit 0 and the success line present")
 
 # -------------------------------------------------------------- Publisher traffic
 route_body = step_body(PUBLISHER, "Route 100% of traffic to the new revision")

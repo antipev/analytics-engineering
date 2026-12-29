@@ -1,0 +1,29 @@
+import '../1_raw_views/config.malloy'
+
+#(doc) "Account dimension - thin pass-through from int_subscription_b2b_accounts. One row per account: account name, account type (Customer or Internal), industry, billing country, region, current segment and is_customer (true for Customer accounts whose name is not a test account)."
+source: subscription_b2b_accounts is subscription_b2b_accounts_raw extend {
+  primary_key: `Account_Id`
+
+  rename:
+    #(doc) "Account identifier."
+    `Account_Id`      is account_id
+    #(doc) "Company name."
+    `Account_Name`    is account_name
+    #(doc) "Customer or Internal."
+    `Account_Type`    is account_type
+    #(doc) "Industry."
+    `Industry`        is industry
+    #(doc) "Billing country."
+    `Billing_Country` is billing_country
+    #(doc) "Sales region."
+    `Region`          is region
+    #(doc) "Date the account was created."
+    `Created_Date`    is created_date
+    #(doc) "True for Customer accounts whose name is not a test account."
+    `Is_Customer`     is is_customer
+    #(doc) "Current segment."
+    `Segment`         is segment
+    #(doc) "Deterministic surrogate key for the account."
+    `_Key_Accounts`    is _key_accounts
+
+}

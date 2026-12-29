@@ -1,0 +1,21 @@
+import '../1_raw_views/config.malloy'
+
+#(doc) "Product dimension - thin pass-through from int_subscription_b2b_products. One row per product: product name, product family, revenue_type (recurring or one_time) and unit (what the quantity counts)."
+source: subscription_b2b_products is subscription_b2b_products_raw extend {
+  primary_key: `Product_Id`
+
+  rename:
+    #(doc) "Product identifier."
+    `Product_Id`     is product_id
+    #(doc) "Product name."
+    `Product_Name`   is product_name
+    #(doc) "Product family."
+    `Product_Family` is product_family
+    #(doc) "recurring or one_time."
+    `Revenue_Type`   is revenue_type
+    #(doc) "What the quantity counts."
+    `Unit`           is unit
+    #(doc) "Deterministic surrogate key for the product."
+    `_Key_Products`   is _key_products
+
+}

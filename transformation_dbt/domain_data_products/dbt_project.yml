@@ -11,7 +11,10 @@ clean-targets:
 
 seeds:
   domain_data_products:
-    +schema: ingest_jaffle_shop
+    jaffle_shop:
+      +schema: ingest_jaffle_shop
+    subscription_b2b:
+      +schema: ingest_subscription_b2b
 
 models:
   domain_data_products:
@@ -26,3 +29,16 @@ models:
       staging: {}
       intermediate: {}
       marts: {}
+
+    subscription_b2b:
+      staging:
+        +materialized: view
+        +schema: staging
+        dedup:
+          +static_analysis: off
+      intermediate:
+        +materialized: view
+        +schema: intermediate
+      marts:
+        +materialized: table
+        +schema: marts

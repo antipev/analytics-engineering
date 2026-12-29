@@ -1,0 +1,34 @@
+import '../1_raw_views/config.malloy'
+
+#(doc) "Recurring revenue per account per calendar date (dbt model marts.subscription_b2b_account_revenue, thin pass-through from int_subscription_b2b_account_revenue). Grain: one row per account per calendar date, recurring lines only - one-time products are excluded. Aggregated from subscription_b2b_subscription_lines_daily (built on the subscription_b2b_subscription_lines snapshot) to answer Question 2 (net and gross revenue retention by segment). Every account in the fact is included (Customer, Internal, test and orphan accounts) - use dim_accounts.Is_Customer for customer scope. The segment carried on this fact is the account's current segment, not point-in-time history, so retention by segment reflects today's segmentation. The ERD link to dim_account_segment_history (account_id, valid_from) is not a join here because this mart has no valid_from column."
+source: subscription_b2b_account_revenue is subscription_b2b_account_revenue_raw extend {
+  primary_key: `_Key_Account_Revenue`
+
+  rename:
+    #(doc) "Calendar date."
+    `Calendar_Date`                is calendar_date
+    #(doc) "Account identifier."
+    `Account_Id`                   is account_id
+    #(doc) "Current segment."
+    `Segment`                      is segment
+    #(doc) "Sum of annual recurring revenue in USD."
+    `Annual_Recurring_Revenue_Usd` is annual_recurring_revenue_usd
+    #(doc) "Deterministic surrogate key for the account revenue row (calendar_date, account_id)."
+    `_Key_Account_Revenue`          is _key_account_revenue
+
+  measure:
+    #(doc) "Total annual recurring revenue in USD on the selected date or date range. Filter to 2025-12-31, 2026-03-31, 2026-06-30 or 2026-09-30 to read annual recurring revenue as of that date, and group by segment for Question 2."
+    `Total_Annual_Recurring_Revenue_USD`               is sum(Annual_Recurring_Revenue_Usd)
+
+    #(doc) "Number of accounts with recurring revenue on the selected date or date range."
+    `Account_Count`                                    is count(Account_Id)
+
+    #(doc) "Number of accounts with annual recurring revenue above zero on the selected date or date range, across every account type (Customer, Internal, test and orphan accounts)."
+    `Paying_Account_Count`                             is count(Account_Id) {
+      where: Annual_Recurring_Revenue_Usd > 0
+    }
+
+    #(doc) "Average annual recurring revenue in USD per account with recurring revenue on the selected date or date range."
+    `Average_Annual_Recurring_Revenue_Per_Account_USD` is avg(Annual_Recurring_Revenue_Usd)
+
+}

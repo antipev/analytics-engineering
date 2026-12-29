@@ -1,0 +1,293 @@
+version: 2
+models:
+- name: subscription_b2b_dates
+  description: "Calendar dimension (date spine) \u2014 thin pass-through from int_subscription_b2b_dates."
+  columns:
+  - name: date
+    description: Calendar date.
+  - name: year
+    description: Calendar year.
+  - name: quarter
+    description: Calendar quarter (1-4).
+  - name: month
+    description: Calendar month (1-12).
+  - name: weekday
+    description: Day-of-week name.
+  - name: is_past
+    description: True when the date is before today.
+  - name: is_future
+    description: True when the date is after today.
+  - name: _key_dates
+    description: Deterministic surrogate key for the calendar date.
+- name: subscription_b2b_accounts
+  description: "Account dimension \u2014 thin pass-through from int_subscription_b2b_accounts."
+  columns:
+  - name: account_id
+    description: Account identifier.
+  - name: account_name
+    description: Company name.
+  - name: account_type
+    description: Customer or Internal.
+  - name: industry
+    description: Industry.
+  - name: billing_country
+    description: Billing country.
+  - name: region
+    description: Sales region.
+  - name: created_date
+    description: Date the account was created.
+  - name: is_customer
+    description: True for Customer accounts whose name is not a test account.
+  - name: segment
+    description: Current segment.
+  - name: _key_accounts
+    description: Deterministic surrogate key for the account.
+- name: subscription_b2b_currency_rates
+  description: "Currency rate dimension \u2014 thin pass-through from int_subscription_b2b_currency_rates."
+  columns:
+  - name: rate_month
+    description: First day of the month.
+  - name: currency
+    description: Currency code.
+  - name: usd_per_unit
+    description: US dollars per one unit of the currency.
+- name: subscription_b2b_products
+  description: "Product dimension \u2014 thin pass-through from int_subscription_b2b_products."
+  columns:
+  - name: product_id
+    description: Product identifier.
+  - name: product_name
+    description: Product name.
+  - name: product_family
+    description: Product family.
+  - name: revenue_type
+    description: recurring or one_time.
+  - name: unit
+    description: What the quantity counts.
+- name: subscription_b2b_account_segment_history
+  description: "Account segment history dimension (SCD) \u2014 thin pass-through from\
+    \ int_subscription_b2b_account_segment_history."
+  columns:
+  - name: account_id
+    description: Account identifier.
+  - name: segment
+    description: Segment during this period.
+  - name: valid_from
+    description: First day of the period.
+  - name: valid_to
+    description: First day of the next period (exclusive).
+- name: subscription_b2b_subscription_lines
+  description: "Subscription lines at line grain \u2014 thin pass-through from int_subscription_b2b_subscription_lines;\
+    \ one row per subscription line. Upstream snapshot for subscription_b2b_subscription_lines_daily\
+    \ via int_subscription_b2b_subscription_lines_daily (dbt orders transitively via\
+    \ ref). Includes is_missing_account flag for orphan accounts (e.g. A099); own\
+    \ key _key_subscription_lines at the end, no FK keys."
+  config:
+    meta:
+      aligned_with: subscription_b2b_subscription_lines_daily
+      alignment_grain: subscription_b2b_subscription_lines_daily = one row per subscription_b2b_subscription_lines
+        line per calendar date in service (calendar_date between start_date and end_date,
+        status active)
+      build_order: subscription_b2b_subscription_lines -> subscription_b2b_subscription_lines_daily
+      dependency_mechanism: transitive ref chain via int_subscription_b2b_subscription_lines_daily
+        (subscription_b2b_subscription_lines -> int_subscription_b2b_subscription_lines_daily
+        view -> subscription_b2b_subscription_lines_daily); no direct ref between
+        the two facts
+  columns:
+  - name: line_id
+    description: Line identifier (grain).
+    data_tests:
+    - unique
+    - not_null
+  - name: contract_id
+    description: Contract identifier.
+  - name: account_id
+    description: Account identifier.
+    data_tests:
+    - not_null
+  - name: product_id
+    description: Product identifier.
+    data_tests:
+    - not_null
+  - name: start_date
+    description: Line start date (L34 corrected to 2026-01-01 upstream).
+  - name: start_month
+    description: First day of the month of the line start date (L34 corrected); matches
+      the FX rate month used for USD conversion.
+  - name: end_date
+    description: Line end date (L34 corrected to 2026-12-31 upstream).
+  - name: quantity
+    description: Quantity.
+  - name: annual_unit_price
+    description: Annual unit price.
+  - name: discount_pct
+    description: Discount percentage.
+  - name: currency
+    description: Currency code.
+  - name: status
+    description: Line status.
+  - name: renewal_of_line_id
+    description: Line this line renews, if any.
+  - name: is_inverted_dates
+    description: True when end_date is before start_date (e.g. L34).
+  - name: is_fractional_quantity
+    description: True when quantity is not a whole number.
+  - name: is_missing_account
+    description: True when account_id has no matching account in subscription_b2b_accounts
+      (orphan account, e.g. A099).
+    data_tests:
+    - not_null
+  - name: product_family
+    description: Product family.
+  - name: revenue_type
+    description: recurring or one_time.
+  - name: is_recurring
+    description: True for recurring lines.
+  - name: region
+    description: Sales region.
+  - name: is_customer
+    description: True for Customer (non-test) accounts.
+  - name: segment
+    description: Current segment (latest valid_from from account_segment_history).
+  - name: segment_history
+    description: Segment in effect on start_date (SCD2 version from subscription_b2b_account_segment_history);
+      null when is_missing_segment.
+    data_tests:
+    - not_null:
+        config:
+          where: not is_missing_segment
+  - name: is_missing_segment
+    description: True when no account_segment_history version covers start_date (A014
+      gap, A099 orphan).
+    data_tests:
+    - not_null
+  - name: _key_account_segment_history
+    description: FK to subscription_b2b_account_segment_history version (account_id,
+      valid_from); null when is_missing_segment.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('subscription_b2b_account_segment_history')
+          field: _key_account_segment_history
+  - name: usd_per_unit
+    description: USD per one unit of the line currency (from the rate month of start_date).
+  - name: annual_recurring_revenue_usd
+    description: Annual recurring revenue in USD (recurring lines only).
+  - name: _key_subscription_lines
+    description: Deterministic surrogate key for the subscription line.
+    data_tests:
+    - unique
+    - not_null
+- name: subscription_b2b_subscription_lines_daily
+  description: "Subscription lines in service by calendar date \u2014 thin pass-through\
+    \ from int_subscription_b2b_subscription_lines_daily; one row per subscription\
+    \ line per calendar date in service (active lines only). Derived from the subscription_b2b_subscription_lines\
+    \ snapshot via int_subscription_b2b_subscription_lines_daily, so dbt orders this\
+    \ model after subscription_b2b_subscription_lines (transitive ref)."
+  config:
+    meta:
+      aligned_with: subscription_b2b_subscription_lines
+      alignment_grain: one row per subscription_b2b_subscription_lines line per calendar
+        date in service (calendar_date between start_date and end_date, status active)
+      build_order: subscription_b2b_subscription_lines -> subscription_b2b_subscription_lines_daily
+      dependency_mechanism: transitive ref chain via int_subscription_b2b_subscription_lines_daily
+        (subscription_b2b_subscription_lines -> int_subscription_b2b_subscription_lines_daily
+        view -> subscription_b2b_subscription_lines_daily); no direct ref between
+        the two facts
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - calendar_date
+        - line_id
+  columns:
+  - name: calendar_date
+    description: Calendar date.
+    data_tests:
+    - not_null
+  - name: line_id
+    description: Line identifier.
+    data_tests:
+    - not_null
+  - name: account_id
+    description: Account identifier.
+  - name: product_id
+    description: Product identifier.
+  - name: currency
+    description: Currency code of the line.
+  - name: start_month
+    description: First day of the month of the line start date (L34 corrected); matches
+      the FX rate month used for USD conversion.
+  - name: region
+    description: Sales region.
+  - name: segment
+    description: Current segment (latest valid_from from account_segment_history).
+  - name: segment_history
+    description: Segment in effect on calendar_date (SCD2 version from subscription_b2b_account_segment_history);
+      null when is_missing_segment.
+    data_tests:
+    - not_null:
+        config:
+          where: not is_missing_segment
+  - name: is_missing_segment
+    description: True when no account_segment_history version covers calendar_date
+      (A014 gap 2026-01-01..2026-02-14, A099 orphan).
+    data_tests:
+    - not_null
+  - name: _key_account_segment_history
+    description: FK to subscription_b2b_account_segment_history version (account_id,
+      valid_from); null when is_missing_segment.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('subscription_b2b_account_segment_history')
+          field: _key_account_segment_history
+  - name: product_family
+    description: Product family.
+  - name: revenue_type
+    description: recurring or one_time.
+  - name: is_recurring
+    description: True for recurring lines.
+  - name: is_customer
+    description: True for Customer (non-test) accounts.
+  - name: annual_recurring_revenue_usd
+    description: Annual recurring revenue in USD (null for one-time).
+  - name: is_in_service
+    description: True when the line is in service on the date.
+  - name: _key_subscription_lines_daily
+    description: Deterministic surrogate key for the daily subscription line row (calendar_date,
+      line_id).
+    data_tests:
+    - unique
+    - not_null
+- name: subscription_b2b_account_revenue
+  description: "Recurring revenue per account per calendar date \u2014 thin pass-through\
+    \ from int_subscription_b2b_account_revenue; one row per account per calendar\
+    \ date, recurring lines only. Own key _key_account_revenue at end (no FK keys)."
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - calendar_date
+        - account_id
+  columns:
+  - name: calendar_date
+    description: Calendar date.
+    data_tests:
+    - not_null
+  - name: account_id
+    description: Account identifier.
+    data_tests:
+    - not_null
+  - name: segment
+    description: Current segment.
+  - name: annual_recurring_revenue_usd
+    description: Sum of annual recurring revenue in USD.
+    data_tests:
+    - not_null
+  - name: _key_account_revenue
+    description: Deterministic surrogate key for the account revenue row (calendar_date,
+      account_id).
+    data_tests:
+    - unique
+    - not_null

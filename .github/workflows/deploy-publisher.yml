@@ -209,21 +209,21 @@ jobs:
           if d.get("operationalState") != "serving":
               sys.exit(1)
           loaded = {p.get("name") for e in d.get("environments", []) for p in e.get("packages", [])}
-          missing = {"comics", "jaffle_shop"} - loaded
+          missing = {"comics", "jaffle_shop", "subscription_b2b"} - loaded
           errors = d.get("loadErrors") or []
           if missing or errors:
               packages = [e.get("package") for e in errors]
               print(f"missing={sorted(missing)} loadErrors={packages}", file=sys.stderr)
               sys.exit(1)
           '; then
-              echo "Publisher is serving both semantic packages with no load errors."
+              echo "Publisher is serving all three semantic packages with no load errors."
               exit 0
             fi
             echo "Waiting for Publisher (${attempt}/24)..."
             sleep 10
           done
 
-          echo "Publisher did not reach a serving state with both packages loaded." >&2
+          echo "Publisher did not reach a serving state with all three packages loaded." >&2
           exit 1
 
       - name: Verify RAG context coverage for every served package

@@ -1,0 +1,23 @@
+/// ACCOUNTS
+source: subscription_b2b_accounts_raw is motherduck.table('data_warehouse_demo.marts.subscription_b2b_accounts')
+
+/// ACCOUNT SEGMENT HISTORY
+source: subscription_b2b_account_segment_history_raw is motherduck.table('data_warehouse_demo.marts.subscription_b2b_account_segment_history')
+
+/// CURRENCY RATES
+source: subscription_b2b_currency_rates_raw is motherduck.table('data_warehouse_demo.marts.subscription_b2b_currency_rates')
+
+/// DATES
+source: subscription_b2b_dates_raw is motherduck.table('data_warehouse_demo.marts.subscription_b2b_dates')
+
+/// PRODUCTS
+source: subscription_b2b_products_raw is motherduck.table('data_warehouse_demo.marts.subscription_b2b_products')
+
+/// SUBSCRIPTION LINES
+source: subscription_b2b_subscription_lines_raw is motherduck.table('data_warehouse_demo.marts.subscription_b2b_subscription_lines')
+
+/// SUBSCRIPTION LINES DAILY
+source: subscription_b2b_subscription_lines_daily_raw is motherduck.table('data_warehouse_demo.marts.subscription_b2b_subscription_lines_daily')
+
+/// ACCOUNT REVENUE
+source: subscription_b2b_account_revenue_raw is motherduck.table('data_warehouse_demo.marts.subscription_b2b_account_revenue')
