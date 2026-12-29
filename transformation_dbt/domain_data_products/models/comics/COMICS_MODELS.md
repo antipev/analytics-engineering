@@ -122,6 +122,47 @@ The offline checks live in `scripts/test_comic_category_discovery.py` (`python
 scripts/test_comic_category_discovery.py`, no key, no network). The full plan and review gate are
 kept in the local-only, gitignored `DOCUMENTATION/2_Plan_and_Implementation/13_PROJECT_1_Comics_Classification.md`.
 
+
+## Data flow
+
+`stg_comics` deduplicates `ingest_xkcd.raw_comics_v2`; `int_comics` derives dates and text metrics; the incremental `comics` mart persists the result with `_key_calendar`. `calendar` is an independent date-dimension table generated from `calendar_macro`. `stg_comics_categories` is a manual, disabled-by-default AI helper and is not part of this scheduled flow.
+
+```mermaid
+flowchart LR
+    subgraph source[Source - ingest_xkcd]
+        raw_comics_v2
+    end
+
+    subgraph staging[Staging - views]
+        stg_comics
+        stg_comics_categories["stg_comics_categories<br/>(manual_ai, disabled by default)"]
+    end
+
+    subgraph intermediate[Intermediate - view]
+        int_comics
+    end
+
+    subgraph marts[Marts - tables]
+        comics["comics<br/>(incremental)"]
+        calendar["calendar<br/>(calendar_macro)"]
+    end
+
+    raw_comics_v2 --> stg_comics --> int_comics --> comics
+    stg_comics -.->|manual taxonomy helper| stg_comics_categories
+```
+
+## Dimensional ERD
+
+`comics` is the fact table at one row per comic, keyed by `_key_comics`; `calendar` is the date dimension keyed by `_key_calendar` (publication date). `comics._key_calendar` references `calendar._key_calendar`.
+
+```mermaid
+flowchart LR
+    comics["<b>comics</b><br/><br/>_key_comics<br/>num<br/>title<br/>safe_title<br/>publication_date<br/>year<br/>month<br/>day<br/>is_valid_date<br/>tooltip_text<br/>img_url<br/>nr_news<br/>nr_links<br/>nr_extra_parts<br/>transcript_characters_count<br/>transcript_word_count<br/>tooltip_characters_count<br/>tooltip_word_count<br/>title_characters_count<br/>title_word_count<br/>updated_at<br/>_key_calendar"]
+    calendar["<b>calendar</b><br/><br/>_key_calendar<br/>date<br/>calendar_monthly_key<br/>year<br/>year_month<br/>month_number<br/>month_start<br/>month_end<br/>quarter_number<br/>quarter_start<br/>quarter_end<br/>week_start<br/>week_end<br/>...current/prior period anchors"]
+
+    comics -->|_key_calendar| calendar
+```
+
 ## What CI does with a change here
 
 `transformation_dbt/**` is a deploy path: a pull request runs `dbt deps` and `dbt parse` in the `validate` job of `Deploy Dagster`, and a merge to `main` builds a new image and deploys it. Nothing runs the models themselves — the monthly `comics_transformation_job` is the only thing that builds them, so a change that parses but is semantically wrong reaches BigQuery on the next scheduled run, not on merge (§12 item 5 of the CI runbook).
