@@ -1,0 +1,15 @@
+##| artifact { layout="linear" title="jaffle_shop — model layer"
+  tiles=["intro" { kind="text" }]
+}
+|##
+##|(markdown) intro
+# jaffle_shop — model layer
+
+Jaffle Shop cafe data modelled as a Unified Star Schema (USS): six reporting tables joined through one bridge.
+
+- **Marts:** dimensions `cafe_customers`, `cafe_locations`, `cafe_products`, `cafe_supplies`; facts `cafe_orders`, `cafe_order_items`; bridge `cafe_bridge` (one row per record per reporting table, identified by `stage`).
+- **Join rule:** `_key_cafe_*` columns are the only join keys. Join any two marts through `cafe_bridge`; pick one `Stage` per query (or filter per stage with `pick`) so NULL keys in one stage do not remove rows from another.
+- **Explore:** `cafe_bridge_explore` starts from `cafe_bridge` and joins all six marts on their `_key_cafe_*` keys.
+- **Report:** [Jaffle Shop profitability analysis](4_analysis/profitability_analysis).
+- **For agents:** detailed conventions and diagrams are exposed as the package skill `jaffle-shop-model`.
+|##

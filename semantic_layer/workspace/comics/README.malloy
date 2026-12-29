@@ -1,0 +1,14 @@
+##| artifact { layout="linear" title="comics — model layer"
+  tiles=["intro" { kind="text" }]
+}
+|##
+##|(markdown) intro
+# comics — model layer
+
+XKCD comics paired with a calendar date dimension over MotherDuck marts.
+
+- **Marts:** `comics` (one row per comic, keyed by `_key_comics`) and `calendar` (one row per day, keyed by `_key_calendar`). `comics._key_calendar` references `calendar._key_calendar`.
+- **Explore:** `comics_explore` joins comics to calendar and exposes `Calendar_Year`, `Calendar_Month`, `Calendar_Month_Year`, `Calendar_Week`, `Calendar_Day_Of_Week` and `Calendar_Quarter`.
+- **Watch for:** `is_valid_date` flags derived publication dates; `comics` is deduplicated to the newest row per comic number; `stg_comics_categories` is a manual taxonomy helper, not scheduled comic-level classification.
+- **For agents:** detailed conventions are exposed as the package skill `comics-model`.
+|##

@@ -183,7 +183,7 @@ flowchart LR
   EXP --> APP["Revenue & Retention demo app"]
 ```
 
-**Outputs.** Customer-scope ARR at quarter-end dates: **189,800** (2025-12-31), **327,025** (2026-03-31), **335,125** (2026-06-30), and **337,775** (2026-09-30); NRR/GRR: Enterprise **1.5230 / 1.0000**, Mid-Market **1.2347 / 0.9831**, SMB **0 / 0**; at 2026-09-30, **8** active paying customers and **9** customers in service. Full schema detail: [`SUBSCRIPTION_B2B_MODELS.md`](transformation_dbt/domain_data_products/models/subscription_b2b/SUBSCRIPTION_B2B_MODELS.md).
+**Outputs.** Customer-scope ARR at quarter-end dates: **189,800** (2025-12-31), **327,025** (2026-03-31), **335,125** (2026-06-30), and **337,775** (2026-09-30); NRR/GRR: Enterprise **1.5230 / 1.0000**, Mid-Market **1.2347 / 0.9831**, SMB **0 / 0**; at 2026-09-30, **8** active paying customers and **9** customers in service. Full schema detail: [`DBT_PROJECT.md`](transformation_dbt/domain_data_products/DBT_PROJECT.md) (dbt development reference) and the `subscription_b2b` package skill/README under `semantic_layer/workspace/subscription_b2b/`.
 
 ## Semantic layer
 
@@ -594,7 +594,7 @@ dbt build --select path:models/subscription_b2b path:tests/subscription_b2b
 # 26 models OK; 111 tests: 107 pass, 4 expected warnings (orphan A099 relationships)
 ```
 
-The Subscription B2B marts are dimensional only: 5 dimensions + 3 facts, no Unified Star Schema bridge. See [`SUBSCRIPTION_B2B_MODELS.md`](transformation_dbt/domain_data_products/models/subscription_b2b/SUBSCRIPTION_B2B_MODELS.md) for the full layer and schema documentation.
+The Subscription B2B marts are dimensional only: 5 dimensions + 3 facts, no Unified Star Schema bridge. See [`DBT_PROJECT.md`](transformation_dbt/domain_data_products/DBT_PROJECT.md) for the full dbt layer and schema documentation, and `semantic_layer/workspace/subscription_b2b/README.malloy` / `skills/subscription-b2b-model/SKILL.md` for the Publisher-facing summary and query conventions.
 
 ## Repository map
 

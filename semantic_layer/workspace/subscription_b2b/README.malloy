@@ -1,0 +1,17 @@
+##| artifact { layout="linear" title="subscription_b2b — model layer"
+  tiles=["intro" { kind="text" }]
+}
+|##
+##|(markdown) intro
+# subscription_b2b — model layer
+
+Subscription B2B dimensional model: five dimensions and three facts, with no Unified Star Schema bridge.
+
+- **Dimensions:** `subscription_b2b_accounts`, `subscription_b2b_account_segment_history`, `subscription_b2b_currency_rates`, `subscription_b2b_dates`, `subscription_b2b_products`.
+- **Facts:** `subscription_b2b_subscription_lines` (all 35 lines), `subscription_b2b_subscription_lines_daily` (12,167 active in-service line-days), `subscription_b2b_account_revenue` (7,300 recurring account-day rows).
+- **Customer scope:** filter `is_customer = true` to exclude Internal and test accounts. Use `segment_history` for as-of segment and `segment` for current segment.
+- **Caveats:** `L34` dates are patched; GBP 2026-04-01 rate is supplied from a seed; duplicate `L15` is removed; regions are not merged; renewal lines are superseded from the renewal start date.
+- **Explores:** `subscription_b2b_account_revenue_explore`, `subscription_b2b_subscription_lines_explore`, `subscription_b2b_subscription_lines_daily_explore`.
+- **Report:** [Subscription B2B revenue and retention analysis](4_analysis/subscription_b2b_analysis).
+- **For agents:** detailed conventions and diagrams are exposed as the package skill `subscription-b2b-model`.
+|##
