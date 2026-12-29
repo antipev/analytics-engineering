@@ -21,6 +21,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
+    git \
     nginx \
     supervisor \
     && rm -rf /var/lib/apt/lists/*
