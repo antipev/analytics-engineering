@@ -209,7 +209,7 @@ flowchart LR
 
     subscription_b2b_account_segment_history -->|account_id| subscription_b2b_accounts
 
-    classDef fact fill:#fde68a,stroke:#b45309,color:#111827,stroke-width:2px
+    classDef fact fill:#bbf7d0,stroke:#15803d,color:#052e16,stroke-width:2px
     class subscription_b2b_subscription_lines_daily,subscription_b2b_subscription_lines,subscription_b2b_account_revenue fact
 ```
 

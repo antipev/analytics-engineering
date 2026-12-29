@@ -100,33 +100,28 @@ flowchart LR
 
 ## Dimensional ERD
 
-Each mart carries its own `_key_cafe_*` key(s); the materialised `cafe_bridge` carries all six keys and `stage`, providing the single join path across the reporting tables.
+`cafe_bridge` sits on the left and points to every reporting table. Each mart joins to the bridge on its own `_key_cafe_*` column; `cafe_orders` and `cafe_order_items` are the fact tables (highlighted light green).
 
 ```mermaid
 flowchart LR
-    cafe_order_items["<b>cafe_order_items</b><br/><br/>order_item_id<br/>order_id<br/>product_id<br/>order_date<br/>product_name<br/>product_price<br/>is_food_item<br/>is_drink_item<br/>supply_cost<br/>_key_cafe_order_items<br/>_key_cafe_orders<br/>_key_cafe_products<br/>_key_cafe_customers<br/>_key_cafe_locations"]
-    cafe_orders["<b>cafe_orders</b><br/><br/>order_id<br/>customer_id<br/>location_id<br/>subtotal<br/>tax_paid<br/>order_total<br/>order_date<br/>order_cost<br/>order_items_subtotal<br/>count_order_items<br/>count_food_items<br/>count_drink_items<br/>is_food_order<br/>is_drink_order<br/>customer_order_number<br/>_key_cafe_orders<br/>_key_cafe_customers<br/>_key_cafe_locations"]
-
-    cafe_customers["<b>cafe_customers</b><br/><br/>customer_id<br/>customer_name<br/>count_lifetime_orders<br/>first_order_date<br/>last_order_date<br/>lifetime_spend_pretax<br/>lifetime_tax_paid<br/>lifetime_spend<br/>customer_type<br/>_key_cafe_customers"]
-    cafe_locations["<b>cafe_locations</b><br/><br/>location_id<br/>location_name<br/>tax_rate<br/>opened_date<br/>_key_cafe_locations"]
-    cafe_products["<b>cafe_products</b><br/><br/>product_id<br/>product_name<br/>product_type<br/>product_description<br/>product_price<br/>is_food_item<br/>is_drink_item<br/>_key_cafe_products"]
-    cafe_supplies["<b>cafe_supplies</b><br/><br/>supply_uuid<br/>supply_id<br/>product_id<br/>supply_name<br/>supply_cost<br/>is_perishable_supply<br/>_key_cafe_supplies<br/>_key_cafe_products"]
     cafe_bridge["<b>cafe_bridge</b><br/><br/>stage<br/>_key_cafe_customers<br/>_key_cafe_locations<br/>_key_cafe_orders<br/>_key_cafe_order_items<br/>_key_cafe_products<br/>_key_cafe_supplies"]
 
-    cafe_order_items -->|_key_cafe_orders| cafe_orders
-    cafe_order_items -->|_key_cafe_customers| cafe_customers
-    cafe_order_items -->|_key_cafe_locations| cafe_locations
-    cafe_order_items -->|_key_cafe_products| cafe_products
-    cafe_orders -->|_key_cafe_customers| cafe_customers
-    cafe_orders -->|_key_cafe_locations| cafe_locations
-    cafe_supplies -->|_key_cafe_products| cafe_products
+    cafe_customers["<b>cafe_customers</b> · dimension<br/><br/>customer_id<br/>customer_name<br/>count_lifetime_orders<br/>first_order_date<br/>last_order_date<br/>lifetime_spend_pretax<br/>lifetime_tax_paid<br/>lifetime_spend<br/>customer_type<br/>_key_cafe_customers"]
+    cafe_locations["<b>cafe_locations</b> · dimension<br/><br/>location_id<br/>location_name<br/>tax_rate<br/>opened_date<br/>_key_cafe_locations"]
+    cafe_products["<b>cafe_products</b> · dimension<br/><br/>product_id<br/>product_name<br/>product_type<br/>product_description<br/>product_price<br/>is_food_item<br/>is_drink_item<br/>_key_cafe_products"]
+    cafe_supplies["<b>cafe_supplies</b> · dimension<br/><br/>supply_uuid<br/>supply_id<br/>product_id<br/>supply_name<br/>supply_cost<br/>is_perishable_supply<br/>_key_cafe_supplies<br/>_key_cafe_products"]
+    cafe_orders["<b>cafe_orders</b> · fact<br/><br/>order_id<br/>customer_id<br/>location_id<br/>subtotal<br/>tax_paid<br/>order_total<br/>order_date<br/>order_cost<br/>order_items_subtotal<br/>count_order_items<br/>count_food_items<br/>count_drink_items<br/>is_food_order<br/>is_drink_order<br/>customer_order_number<br/>_key_cafe_orders<br/>_key_cafe_customers<br/>_key_cafe_locations"]
+    cafe_order_items["<b>cafe_order_items</b> · fact<br/><br/>order_item_id<br/>order_id<br/>product_id<br/>order_date<br/>product_name<br/>product_price<br/>is_food_item<br/>is_drink_item<br/>supply_cost<br/>_key_cafe_order_items<br/>_key_cafe_orders<br/>_key_cafe_products<br/>_key_cafe_customers<br/>_key_cafe_locations"]
 
-    cafe_customers -->|_key_cafe_customers| cafe_bridge
-    cafe_locations -->|_key_cafe_locations| cafe_bridge
-    cafe_orders -->|_key_cafe_orders| cafe_bridge
-    cafe_order_items -->|_key_cafe_order_items| cafe_bridge
-    cafe_products -->|_key_cafe_products| cafe_bridge
-    cafe_supplies -->|_key_cafe_supplies| cafe_bridge
+    cafe_bridge -->|_key_cafe_customers| cafe_customers
+    cafe_bridge -->|_key_cafe_locations| cafe_locations
+    cafe_bridge -->|_key_cafe_orders| cafe_orders
+    cafe_bridge -->|_key_cafe_order_items| cafe_order_items
+    cafe_bridge -->|_key_cafe_products| cafe_products
+    cafe_bridge -->|_key_cafe_supplies| cafe_supplies
+
+    classDef fact fill:#bbf7d0,stroke:#15803d,color:#052e16,stroke-width:2px
+    class cafe_orders,cafe_order_items fact
 ```
 
 ## What CI does with a change here

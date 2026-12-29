@@ -161,6 +161,9 @@ flowchart LR
     calendar["<b>calendar</b><br/><br/>_key_calendar<br/>date<br/>calendar_monthly_key<br/>year<br/>year_month<br/>month_number<br/>month_start<br/>month_end<br/>quarter_number<br/>quarter_start<br/>quarter_end<br/>week_start<br/>week_end<br/>...current/prior period anchors"]
 
     comics -->|_key_calendar| calendar
+
+    classDef fact fill:#bbf7d0,stroke:#15803d,color:#052e16,stroke-width:2px
+    class comics fact
 ```
 
 ## What CI does with a change here
