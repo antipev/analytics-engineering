@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verify the deployed Malloy Publisher MCP natively (no custom RAG dependency).
+Verify the deployed Malloy Publisher MCP natively.
 
 Checks, against a running Publisher URL:
   * /context/healthz reports healthy package coverage
