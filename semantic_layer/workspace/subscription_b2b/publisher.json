@@ -5,6 +5,19 @@
   "skillSets": {
     "default": {
       "path": "skills"
+    },
+    "analyst": {
+      "path": "skill_sets/analyst"
+    }
+  },
+  "workflows": {
+    "revenue-review": {
+      "description": "Customer-scope quarter-end ARR and active-customer review for Subscription B2B",
+      "instructions": "workflows/revenue-review/instructions.md",
+      "skillSets": [
+        "analyst",
+        "default"
+      ]
     }
   }
 }
