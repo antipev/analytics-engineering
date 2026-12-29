@@ -1,10 +1,5 @@
 {
   "name": "subscription_b2b",
   "version": "0.1.2",
-  "description": "Subscription B2B semantic package",
-  "explores": [
-    "3_explores/subscription_b2b_account_revenue_explore.malloy",
-    "3_explores/subscription_b2b_subscription_lines_explore.malloy",
-    "3_explores/subscription_b2b_subscription_lines_daily_explore.malloy"
-  ]
+  "description": "Subscription B2B semantic package"
 }
