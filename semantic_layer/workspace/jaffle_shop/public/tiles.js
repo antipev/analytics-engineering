@@ -3,7 +3,7 @@
 //
 // One model, one explore. Each query pins `Stage` on cafe_bridge_explore and then
 // reaches measures through that stage's refinement, so the app reads exactly the
-// measures the profitability notebook reads.
+// measures the profitability report reads.
 import { isDayInput } from "./format.js";
 
 export const MODEL = "3_explores/cafe_bridge_explore.malloy";

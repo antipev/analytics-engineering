@@ -1,4 +1,47 @@
->>>markdown
+##! experimental.givens
+##" Jaffle Shop profitability analysis — questions and answers over cafe_bridge_explore."
+##| artifact { layout=linear title="Jaffle Shop — where the profit actually is"
+  tiles=[
+    text_1 { kind=text },
+    text_2 { kind=text },
+    "cafe_profitability_tiles -> query_1",
+    "cafe_profitability_tiles -> query_2",
+    text_3 { kind=text },
+    "cafe_profitability_tiles -> query_3",
+    text_4 { kind=text },
+    "cafe_profitability_tiles -> query_4",
+    text_5 { kind=text },
+    "cafe_profitability_tiles -> query_5",
+    text_6 { kind=text },
+    "cafe_profitability_tiles -> query_6",
+    text_7 { kind=text },
+    "cafe_profitability_tiles -> query_7",
+    "cafe_profitability_tiles -> query_8",
+    text_8 { kind=text },
+    "cafe_profitability_tiles -> query_9",
+    "cafe_profitability_tiles -> query_10",
+    text_9 { kind=text },
+    "cafe_profitability_tiles -> query_11",
+    "cafe_profitability_tiles -> query_12",
+    text_10 { kind=text },
+    "cafe_profitability_tiles -> query_13",
+    "cafe_profitability_tiles -> query_14",
+    text_11 { kind=text },
+    "cafe_profitability_tiles -> query_15",
+    "cafe_profitability_tiles -> query_16",
+    "cafe_profitability_tiles -> query_17",
+    text_12 { kind=text },
+    "cafe_profitability_tiles -> query_18",
+    "cafe_profitability_tiles -> query_19",
+    text_13 { kind=text },
+    "cafe_profitability_tiles -> query_20",
+    text_14 { kind=text }
+  ]
+}
+|##
+import "../3_explores/cafe_bridge_explore.malloy"
+
+##|(markdown) text_1
 # Jaffle Shop — where the profit actually is
 
 September 2016, one cafe, **686 orders in 16 days** (1–16 Sep). Everything here is gross margin = revenue − supply cost: no rent, no wages, no card fees. The percentages are therefore optimistic, and only comparable with each other.
@@ -11,37 +54,15 @@ Two levels, never mixed:
 | item (pre-tax product lines) | 6,818.00 | — | 1,405.72 | 5,412.28 | 79.4 % |
 
 Every chart is followed by its conclusion in plain words. Section 10 turns the conclusions into what to sell more of, with the arithmetic attached.
->>>malloy
--- connection: motherduck
->>>malloy
-import "../3_explores/cafe_bridge_explore.malloy"
->>>markdown
+|##
+
+##|(markdown) text_2
 ## 1 · The headline
 
 Two numbers set the scale: the till, then the products behind it.
->>>malloy
-# big_value
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  aggregate:
-    orders is cafe_orders.Order_Count
-    revenue is cafe_orders.Total_Revenue
-    supply_cost is cafe_orders.Total_Order_Cost
-    margin is cafe_orders.Gross_Margin
-    margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-}
->>>malloy
-# big_value
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_order_items'
-  aggregate:
-    items is cafe_order_items.Order_Item_Count
-    item_revenue is cafe_order_items.Item_Revenue
-    supply_cost is cafe_order_items.Total_Supply_Cost
-    margin is cafe_order_items.Item_Gross_Margin
-    margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
-}
->>>markdown
+|##
+
+##|(markdown) text_3
 **Conclusion.** The cafe keeps **80.5 %** of what it takes: 5,820.95 margin on 7,226.67 revenue from 686 orders — 10.53 per order. On the item side, 997 items made 6,818.00 of pre-tax revenue and 5,412.28 of margin (79.4 %). The 408.67 gap between the two margins is exactly the tax, and supply cost (1,405.72) is identical in both views, so nothing is leaking between the levels. The item rate is 1.2 points lower only because tax is not in its revenue.
 
 ---
@@ -49,20 +70,9 @@ run: cafe_bridge_explore -> {
 ## 2 · The margin ladder
 
 The same 686 orders, opened up step by step.
->>>malloy
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  aggregate:
-    orders is cafe_orders.Order_Count
-    revenue is cafe_orders.Total_Revenue
-    tax is cafe_orders.Total_Tax_Paid
-    supply_cost is cafe_orders.Total_Order_Cost
-    margin is cafe_orders.Gross_Margin
-    margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-    avg_order is cafe_orders.Average_Order_Value
-    avg_items is cafe_orders.Average_Items_per_Order
-}
->>>markdown
+|##
+
+##|(markdown) text_4
 **Conclusion.** Read it bottom-up: 7,226.67 comes in, 408.67 of it is tax the cafe never keeps, 1,405.72 pays for supplies, 5,820.95 is left. An average order is **10.53 and 1.45 items** — in practice one drink with a snack, and often just the drink, because 72 % of orders never get a second item (section 5). Tax is 5.7 % of revenue and supply cost 19.5 %; there is no other cost in this model, which is why the rate looks so healthy.
 
 ---
@@ -70,44 +80,17 @@ run: cafe_bridge_explore -> {
 ## 3 · Which products carry the margin
 
 Chart 1 — margin in money, per product. Chart 2 — the same products by how often they sell and how well they pay. Chart 3 — both together, with the cost side.
->>>malloy
-# bar_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_order_items'
-  group_by: product is cafe_order_items.Product_name
-  aggregate: margin is cafe_order_items.Item_Gross_Margin
-  order_by: margin desc
-}
->>>markdown
+|##
+
+##|(markdown) text_5
 **Conclusion.** Five drinks do all the work: for richer or pourover 1,038.24, tangaroo 797.72, vanilla ice 713.60, adele-ade 556.05, chai and mighty 513.50 — **3,619.11 of the 5,412.28 item margin, 67 %**. The best jaffle, flame impala at 412.23, is a quarter of the best drink. This chart measures how often a product sells, not how good it is: the drinks sell 154–168 times each, the jaffles 36–43.
->>>malloy
-# scatter_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_order_items'
-  group_by: product is cafe_order_items.Product_name
-  aggregate:
-    items is cafe_order_items.Order_Item_Count
-    margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
-  order_by: items desc
-}
->>>markdown
+|##
+
+##|(markdown) text_6
 **Conclusion.** Two clean clusters and nothing in between: **five drinks at 154–168 items** (65.0–88.3 % margin) and **five jaffles at 36–43 items** (69.5–89.0 %). The rate spread is 24 points around a 78.6 % median. The best rates are the two smallest sellers by the same measure — nutellaphone who dis? 89.0 % and for richer or pourover 88.3 % — and the worst is chai and mighty at 65.0 %, which is also the **fourth most popular product in the shop**. That one dot is the most expensive thing on this chart: a best-seller earning the worst rate.
->>>malloy
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_order_items'
-  group_by:
-    type is cafe_order_items.cafe_products.Product_type
-    product is cafe_order_items.Product_name
-  aggregate:
-    items is cafe_order_items.Order_Item_Count
-    revenue is cafe_order_items.Item_Revenue
-    supply_cost is cafe_order_items.Total_Supply_Cost
-    margin is cafe_order_items.Item_Gross_Margin
-    margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
-    margin_per_item is cafe_order_items.Item_Gross_Margin / cafe_order_items.Order_Item_Count
-  order_by: margin desc
-}
->>>markdown
+|##
+
+##|(markdown) text_7
 **Conclusion.** The table is the shopping list, and it sorts the catalogue into three kinds of product:
 
 - **High volume, high rate — protect them.** for richer or pourover (168 items, 88.3 %, 1,038.24), tangaroo (154, 86.3 %, 797.72), adele-ade (165, 84.2 %, 556.05). Together 2,392.01, 44 % of item margin.
@@ -121,32 +104,9 @@ Watch the `margin_per_item` column: every jaffle earns 8.34–10.57 per item, ev
 ## 4 · Category: percentage versus money
 
 The same trade-off, one level up.
->>>malloy
-# bar_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_order_items'
-  group_by: type is cafe_order_items.cafe_products.Product_type
-  aggregate:
-    margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
-    margin is cafe_order_items.Item_Gross_Margin
-    items is cafe_order_items.Order_Item_Count
-  order_by: margin_pct desc
-}
->>>malloy
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_order_items'
-  group_by: type is cafe_order_items.cafe_products.Product_type
-  aggregate:
-    items is cafe_order_items.Order_Item_Count
-    revenue is cafe_order_items.Item_Revenue
-    supply_cost is cafe_order_items.Total_Supply_Cost
-    margin is cafe_order_items.Item_Gross_Margin
-    margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
-    avg_price is cafe_order_items.Average_Item_Price
-    margin_per_item is cafe_order_items.Item_Gross_Margin / cafe_order_items.Order_Item_Count
-  order_by: margin desc
-}
->>>markdown
+|##
+
+##|(markdown) text_8
 **Conclusion.** Beverage: 805 items, 5.60 each, 4,510.00 revenue, 3,619.11 margin, **80.25 %**. Jaffle: 192 items, 12.02 each, 2,308.00 revenue, 1,793.17 margin, **77.69 %**.
 
 The drink wins the percentage by 2.6 points. The jaffle wins the money by 2.1×: **9.34 of margin per jaffle against 4.50 per drink**. Food is 19 % of the items and 33 % of the margin. So "which is more profitable?" has two honest answers — by rate, drinks; by cash per sale, food — and the cash answer is the one that pays the bills. A 2.6-point rate advantage on a 5.60 item cannot compete with a 12.02 ticket.
@@ -156,28 +116,9 @@ The drink wins the percentage by 2.6 points. The jaffle wins the money by 2.1×:
 ## 5 · What a bigger basket buys
 
 Chart 1 — margin per order by basket size. Then the counts behind it.
->>>malloy
-# bar_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by: items_in_order is cafe_orders.Count_order_items
-  aggregate: margin_per_order is cafe_orders.Gross_Margin / cafe_orders.Order_Count
-  order_by: margin_per_order desc
-}
->>>malloy
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by: items_in_order is cafe_orders.Count_order_items
-  aggregate:
-    orders is cafe_orders.Order_Count
-    revenue is cafe_orders.Total_Revenue
-    margin is cafe_orders.Gross_Margin
-    margin_per_order is cafe_orders.Gross_Margin / cafe_orders.Order_Count
-    margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-    avg_order is cafe_orders.Average_Order_Value
-  order_by: items_in_order
-}
->>>markdown
+|##
+
+##|(markdown) text_9
 **Conclusion.** **495 of 686 orders — 72 % — are a single item**, and they earn 4.98 each. Two items: 12.22. Three: 21.18. Ten: 76.12. The rate moves by less than three points across every basket size (78.5–81.3 %), so a bigger basket does not earn a better percentage, it earns **more of the same percentage**. The 191 multi-item orders are 28 % of the count but 58 % of revenue (4,186.61) and 58 % of margin.
 
 Two facts for later: the basket to grow is the one-item basket, because there are 495 of them; and the biggest jump in the table is the first one, 4.98 → 12.22, i.e. +7.24 for a second item.
@@ -187,32 +128,9 @@ Two facts for later: the basket to grow is the one-item basket, because there ar
 ## 6 · Food and drink in the same basket
 
 Chart 1 — the margin rate of each mix. Chart 2 — what each mix is worth per order.
->>>malloy
-# bar_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by:
-    has_food is cafe_orders.Is_food_order
-    has_drink is cafe_orders.Is_drink_order
-  aggregate: margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-  order_by: margin_pct desc
-}
->>>malloy
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by:
-    has_food is cafe_orders.Is_food_order
-    has_drink is cafe_orders.Is_drink_order
-  aggregate:
-    orders is cafe_orders.Order_Count
-    revenue is cafe_orders.Total_Revenue
-    margin is cafe_orders.Gross_Margin
-    margin_per_order is cafe_orders.Gross_Margin / cafe_orders.Order_Count
-    revenue_per_order is cafe_orders.Total_Revenue / cafe_orders.Order_Count
-    margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-  order_by: margin desc
-}
->>>markdown
+|##
+
+##|(markdown) text_10
 **Conclusion.** **552 orders (80 %) are drink-only and earn 5.48 each.** The 117 that pair food with a drink earn **21.72 — four times as much** — on a 27.15 ticket instead of 6.74. Food-only is rare (17 orders) and still earns 15.12.
 
 Note which way the two charts disagree: by rate, drink-only is the *best* group (81.3 %), food-only the worst (77.8 %); by money, the food orders are worth four drink orders. Anyone optimising the percentage would kill the food line. Only 17 % of orders take both food and a drink, and that is the biggest gap in this notebook.
@@ -222,31 +140,9 @@ Note which way the two charts disagree: by rate, drink-only is the *best* group 
 ## 7 · New versus returning
 
 Chart 1 — the rate per customer type. Chart 2 — the counts and the money.
->>>malloy
-# bar_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by: customer_type is cafe_customers.Customer_type
-  aggregate:
-    margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-    revenue is cafe_orders.Total_Revenue
-  order_by: margin_pct desc
-}
->>>malloy
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by: customer_type is cafe_customers.Customer_type
-  aggregate:
-    orders is cafe_orders.Order_Count
-    customers is cafe_customers.Customer_Count
-    orders_per_customer is cafe_orders.Order_Count / cafe_customers.Customer_Count
-    revenue is cafe_orders.Total_Revenue
-    margin is cafe_orders.Gross_Margin
-    margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-    revenue_per_customer is cafe_orders.Total_Revenue / cafe_customers.Customer_Count
-  order_by: revenue desc
-}
->>>markdown
+|##
+
+##|(markdown) text_11
 **Conclusion.** **118 returning customers placed 676 orders — 5.7 each — and produced 5,533.78 of the 5,820.95 margin, 95 %.** New customers: 10 people, 10 orders, 287.17, and 35.93 of revenue each against 58.20 for a regular.
 
 The rate is the same for both (80.6 % vs 79.9 %), so regulars are not more profitable per euro — there are just far more of them. In these 16 days the business was carried entirely by repeat visits; acquisition contributed 1.5 % of orders and is too small to read as a trend.
@@ -256,35 +152,9 @@ The rate is the same for both (80.6 % vs 79.9 %), so regulars are not more profi
 ## 8 · Is the margin rate drifting?
 
 Chart 1 — the rate per day. Chart 2 — revenue per day, the line that actually moves. Then the table.
->>>malloy
-# line_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by: order_day is cafe_orders.Order_date
-  aggregate: margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-  order_by: order_day
-}
->>>malloy
-# line_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by: order_day is cafe_orders.Order_date
-  aggregate: revenue is cafe_orders.Total_Revenue
-  order_by: order_day
-}
->>>malloy
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_orders'
-  group_by: order_day is cafe_orders.Order_date
-  aggregate:
-    orders is cafe_orders.Order_Count
-    revenue is cafe_orders.Total_Revenue
-    margin is cafe_orders.Gross_Margin
-    margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
-    avg_order is cafe_orders.Average_Order_Value
-  order_by: order_day
-}
->>>markdown
+|##
+
+##|(markdown) text_12
 **Conclusion.** The rate is **flat**: 79.3–82.8 % across 16 days, mean 80.6 %, first half 80.7 % against second half 80.4 %. No day is structurally bad, so there is no pricing puzzle here — the rate is a property of the menu, not of the day.
 
 Revenue is the line that moves, 85.85 to 617.95 a day, and the order count explains almost all of it. The low days are weekends: Sat 3/10 and Sun 4/11 took 12–20 orders against 47–66 on weekdays. Weekends are quieter but richer — 18.84 and 23.64 per order on 4 and 10 Sep, against 8.58–11.35 midweek. Two readings matter for planning: midweek is a volume business of single drinks, weekends are a ticket business. 16 Sep is a part-day (10 orders) and is not a collapse.
@@ -294,30 +164,9 @@ Revenue is the line that moves, 85.85 to 617.95 a day, and the order count expla
 ## 9 · The supply base
 
 1,405.72 of the 7,226.67 revenue went into 65 supplies. This is where a low margin rate comes from.
->>>malloy
-# big_value
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_supplies'
-  aggregate:
-    supplies is cafe_supplies.Supply_Count
-    total_supply_cost is cafe_supplies.Total_Supply_Cost
-    average_supply_cost is cafe_supplies.Average_Supply_Cost
-    perishable_rate is cafe_supplies.Perishable_Supply_Rate
-}
->>>malloy
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_supplies'
-  group_by:
-    supply is cafe_supplies.Supply_name
-    perishable is cafe_supplies.Is_perishable_supply
-  aggregate:
-    uses is cafe_supplies.Supply_Count
-    total_supply_cost is cafe_supplies.Total_Supply_Cost
-    average_supply_cost is cafe_supplies.Average_Supply_Cost
-  order_by: total_supply_cost desc
-  limit: 12
-}
->>>markdown
+|##
+
+##|(markdown) text_13
 **Conclusion.** 65 supplies, 18.76 of listed cost, 0.29 on average, and **46.2 % of them perishable** (30 of 65). The 12 costliest are 14.46 of that 18.76, and **9 of the 12 are food**: lamb and pork bratwurst 2.34, pulled pork 2.15, beef stew 1.69, bread 1.65 (only 0.33 per use, because five products share it), minced beef 1.24, coffee 1.04, chai mix 0.98, cheese 0.80, french vanilla syrup 0.72. The only non-perishables in the list are packaging at 0.11–0.13 per use: cup, straw, serving boat.
 
 Two consequences. Waste is a food problem, not a packaging problem — and bratwurst, pulled pork and beef stew are each tied to exactly **one** product, so a slow seller turns directly into spoiled stock. And the worst-margin product in section 3 has its cause here: chai mix at 0.98 is the second-costliest drink supply after coffee, on a 5.00 drink.
@@ -327,15 +176,9 @@ Two consequences. Waste is a food problem, not a packaging problem — and bratw
 ## 10 · What to sell more of
 
 One chart, then the answer. Profit per item sold is the number that decides what to push, because it is the money you keep each time somebody orders it.
->>>malloy
-# bar_chart
-run: cafe_bridge_explore -> {
-  where: Stage = 'cafe_order_items'
-  group_by: product is cafe_order_items.Product_name
-  aggregate: margin_per_item is cafe_order_items.Item_Gross_Margin / cafe_order_items.Order_Item_Count
-  order_by: margin_per_item desc
-}
->>>markdown
+|##
+
+##|(markdown) text_14
 **Conclusion of the chart.** Ranking by money per sale flips the ranking from section 3 completely. Every jaffle earns **8.34–10.57** per item; every drink earns **3.25–6.18**. flame impala (39 items) earns 10.57 per sale, for richer or pourover (168 items) earns 6.18. The best-seller by volume is only sixth by value per sale — which is exactly why "sell more of the top product" is the wrong first instinct.
 
 ### What to sell more of, in order
@@ -372,3 +215,229 @@ They are 95 % of the margin and 98.5 % of the orders. New customers were 10 peop
 - **16 days, one cafe, September 2016.** 16 Sep is a part-day. Weekend conclusions rest on four days (3, 4, 10, 11 Sep).
 - **Group differences are observed, not proven.** Orders with food earn 4× a drink-only order, but a hungry group might cause both the food and the bigger ticket. The safe reading is "food orders are bigger", not "food causes +16.24".
 - **No competitor, weather or promotion data,** so nothing here can say why a day was quiet.
+|##
+
+#(doc) "Profitability analysis tiles over cafe_bridge_explore"
+source: cafe_profitability_tiles is cafe_bridge_explore extend {
+  # big_value
+  view: query_1 is {
+    where: Stage = 'cafe_orders'
+    aggregate:
+      orders is cafe_orders.Order_Count
+      revenue is cafe_orders.Total_Revenue
+      supply_cost is cafe_orders.Total_Order_Cost
+      margin is cafe_orders.Gross_Margin
+      margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+  }
+
+  # big_value
+  view: query_2 is {
+    where: Stage = 'cafe_order_items'
+    aggregate:
+      items is cafe_order_items.Order_Item_Count
+      item_revenue is cafe_order_items.Item_Revenue
+      supply_cost is cafe_order_items.Total_Supply_Cost
+      margin is cafe_order_items.Item_Gross_Margin
+      margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
+  }
+
+  view: query_3 is {
+    where: Stage = 'cafe_orders'
+    aggregate:
+      orders is cafe_orders.Order_Count
+      revenue is cafe_orders.Total_Revenue
+      tax is cafe_orders.Total_Tax_Paid
+      supply_cost is cafe_orders.Total_Order_Cost
+      margin is cafe_orders.Gross_Margin
+      margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+      avg_order is cafe_orders.Average_Order_Value
+      avg_items is cafe_orders.Average_Items_per_Order
+  }
+
+  # bar_chart
+  view: query_4 is {
+    where: Stage = 'cafe_order_items'
+    group_by: product is cafe_order_items.Product_name
+    aggregate: margin is cafe_order_items.Item_Gross_Margin
+    order_by: margin desc
+  }
+
+  # scatter_chart
+  view: query_5 is {
+    where: Stage = 'cafe_order_items'
+    group_by: product is cafe_order_items.Product_name
+    aggregate:
+      items is cafe_order_items.Order_Item_Count
+      margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
+    order_by: items desc
+  }
+
+  view: query_6 is {
+    where: Stage = 'cafe_order_items'
+    group_by:
+      type is cafe_order_items.cafe_products.Product_type
+      product is cafe_order_items.Product_name
+    aggregate:
+      items is cafe_order_items.Order_Item_Count
+      revenue is cafe_order_items.Item_Revenue
+      supply_cost is cafe_order_items.Total_Supply_Cost
+      margin is cafe_order_items.Item_Gross_Margin
+      margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
+      margin_per_item is cafe_order_items.Item_Gross_Margin / cafe_order_items.Order_Item_Count
+    order_by: margin desc
+  }
+
+  # bar_chart
+  view: query_7 is {
+    where: Stage = 'cafe_order_items'
+    group_by: type is cafe_order_items.cafe_products.Product_type
+    aggregate:
+      margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
+      margin is cafe_order_items.Item_Gross_Margin
+      items is cafe_order_items.Order_Item_Count
+    order_by: margin_pct desc
+  }
+
+  view: query_8 is {
+    where: Stage = 'cafe_order_items'
+    group_by: type is cafe_order_items.cafe_products.Product_type
+    aggregate:
+      items is cafe_order_items.Order_Item_Count
+      revenue is cafe_order_items.Item_Revenue
+      supply_cost is cafe_order_items.Total_Supply_Cost
+      margin is cafe_order_items.Item_Gross_Margin
+      margin_pct is cafe_order_items.Item_Gross_Margin / cafe_order_items.Item_Revenue
+      avg_price is cafe_order_items.Average_Item_Price
+      margin_per_item is cafe_order_items.Item_Gross_Margin / cafe_order_items.Order_Item_Count
+    order_by: margin desc
+  }
+
+  # bar_chart
+  view: query_9 is {
+    where: Stage = 'cafe_orders'
+    group_by: items_in_order is cafe_orders.Count_order_items
+    aggregate: margin_per_order is cafe_orders.Gross_Margin / cafe_orders.Order_Count
+    order_by: margin_per_order desc
+  }
+
+  view: query_10 is {
+    where: Stage = 'cafe_orders'
+    group_by: items_in_order is cafe_orders.Count_order_items
+    aggregate:
+      orders is cafe_orders.Order_Count
+      revenue is cafe_orders.Total_Revenue
+      margin is cafe_orders.Gross_Margin
+      margin_per_order is cafe_orders.Gross_Margin / cafe_orders.Order_Count
+      margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+      avg_order is cafe_orders.Average_Order_Value
+    order_by: items_in_order
+  }
+
+  # bar_chart
+  view: query_11 is {
+    where: Stage = 'cafe_orders'
+    group_by:
+      has_food is cafe_orders.Is_food_order
+      has_drink is cafe_orders.Is_drink_order
+    aggregate: margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+    order_by: margin_pct desc
+  }
+
+  view: query_12 is {
+    where: Stage = 'cafe_orders'
+    group_by:
+      has_food is cafe_orders.Is_food_order
+      has_drink is cafe_orders.Is_drink_order
+    aggregate:
+      orders is cafe_orders.Order_Count
+      revenue is cafe_orders.Total_Revenue
+      margin is cafe_orders.Gross_Margin
+      margin_per_order is cafe_orders.Gross_Margin / cafe_orders.Order_Count
+      revenue_per_order is cafe_orders.Total_Revenue / cafe_orders.Order_Count
+      margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+    order_by: margin desc
+  }
+
+  # bar_chart
+  view: query_13 is {
+    where: Stage = 'cafe_orders'
+    group_by: customer_type is cafe_customers.Customer_type
+    aggregate:
+      margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+      revenue is cafe_orders.Total_Revenue
+    order_by: margin_pct desc
+  }
+
+  view: query_14 is {
+    where: Stage = 'cafe_orders'
+    group_by: customer_type is cafe_customers.Customer_type
+    aggregate:
+      orders is cafe_orders.Order_Count
+      customers is cafe_customers.Customer_Count
+      orders_per_customer is cafe_orders.Order_Count / cafe_customers.Customer_Count
+      revenue is cafe_orders.Total_Revenue
+      margin is cafe_orders.Gross_Margin
+      margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+      revenue_per_customer is cafe_orders.Total_Revenue / cafe_customers.Customer_Count
+    order_by: revenue desc
+  }
+
+  # line_chart
+  view: query_15 is {
+    where: Stage = 'cafe_orders'
+    group_by: order_day is cafe_orders.Order_date
+    aggregate: margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+    order_by: order_day
+  }
+
+  # line_chart
+  view: query_16 is {
+    where: Stage = 'cafe_orders'
+    group_by: order_day is cafe_orders.Order_date
+    aggregate: revenue is cafe_orders.Total_Revenue
+    order_by: order_day
+  }
+
+  view: query_17 is {
+    where: Stage = 'cafe_orders'
+    group_by: order_day is cafe_orders.Order_date
+    aggregate:
+      orders is cafe_orders.Order_Count
+      revenue is cafe_orders.Total_Revenue
+      margin is cafe_orders.Gross_Margin
+      margin_pct is cafe_orders.Gross_Margin / cafe_orders.Total_Revenue
+      avg_order is cafe_orders.Average_Order_Value
+    order_by: order_day
+  }
+
+  # big_value
+  view: query_18 is {
+    where: Stage = 'cafe_supplies'
+    aggregate:
+      supplies is cafe_supplies.Supply_Count
+      total_supply_cost is cafe_supplies.Total_Supply_Cost
+      average_supply_cost is cafe_supplies.Average_Supply_Cost
+      perishable_rate is cafe_supplies.Perishable_Supply_Rate
+  }
+
+  view: query_19 is {
+    where: Stage = 'cafe_supplies'
+    group_by:
+      supply is cafe_supplies.Supply_name
+      perishable is cafe_supplies.Is_perishable_supply
+    aggregate:
+      uses is cafe_supplies.Supply_Count
+      total_supply_cost is cafe_supplies.Total_Supply_Cost
+      average_supply_cost is cafe_supplies.Average_Supply_Cost
+    order_by: total_supply_cost desc
+    limit: 12
+  }
+
+  # bar_chart
+  view: query_20 is {
+    where: Stage = 'cafe_order_items'
+    group_by: product is cafe_order_items.Product_name
+    aggregate: margin_per_item is cafe_order_items.Item_Gross_Margin / cafe_order_items.Order_Item_Count
+    order_by: margin_per_item desc
+  }
+}
