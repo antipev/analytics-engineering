@@ -6,7 +6,7 @@
 // measures the profitability report reads.
 import { isDayInput } from "./format.js";
 
-export const MODEL = "3_explores/cafe_bridge_explore.malloy";
+export const MODEL = "index.malloy";
 
 // Date bounds as exposed by the data. Used to seed the date inputs and to state
 // the window in the UI.

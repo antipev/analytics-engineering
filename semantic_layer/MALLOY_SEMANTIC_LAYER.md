@@ -59,23 +59,19 @@ workspace:
 
 1. `1_raw_views/config.malloy` maps physical MotherDuck tables to raw sources.
 2. `2_refinements/*.malloy` adds keys, renames, dimensions, measures, and joins.
-3. `3_explores/*.malloy` exposes the package-level query surface. The
-   `explores` array in `publisher.json` is the explicit allowlist of published
-   explores.
+3. `3_explores/*.malloy` contains the explore definitions. Each package's
+   published surface is its root `index.malloy`, which imports the explore file(s)
+   and `export`s only the sources to expose:
+   - `comics` exports `comics_explore`
+   - `jaffle_shop` exports `cafe_bridge_explore`
+   - `subscription_b2b` exports `subscription_b2b_account_revenue_explore`,
+     `subscription_b2b_subscription_lines_explore`, and
+     `subscription_b2b_subscription_lines_daily_explore`
 
-> **Publisher deprecation note (2026-10-21):** Publisher logs
-> `"explores" in publisher.json is deprecated` when it loads these packages.
-> The current behavior is preserved: `comics` and `jaffle_shop` each expose one
-> source (`comics_explore` and `cafe_bridge_explore`), and `subscription_b2b`
-> exposes one source per explore file (account revenue, subscription lines, and
-> subscription lines daily). All return rows through Publisher and Credible. The
-> supported replacement is an `index.malloy` file at
-> the package root, but the migration is deliberately **not** part of TASK-09 or
-> GATE-10. It changes the published package surface and must be validated in both
-> serving paths before adoption. See TASK-09a in
-> `DOCUMENTATION/2_Plan_and_Implementation/7_PROJECT_1_Credible_GitHub_Implementation.md`
-> for the follow-up decision. Until then, keep `explores` and treat the warning
-> as expected.
+   Models not exported by `index.malloy` are hidden from discovery and direct
+   queries (they remain available as building blocks to other models). Queries
+   and data apps address the package through `index.malloy`. `publisher.json`
+   no longer contains `"explores"` (Publisher 0.31.x logs that key as deprecated).
 
 Each package directory is the publishable unit. It must contain `publisher.json`;
 `semantic_layer/publisher.config.json` is only a local Publisher configuration
@@ -230,27 +226,28 @@ set -a
 source ../.env
 set +a
 
-npx --yes @malloy-publisher/server@0.0.244 \
-  --server_root . \
+npx --yes @malloy-publisher/server@0.31.2 \
+  --root . \
   --config ./publisher.config.json \
   --port 4000 \
   --init
 ```
 
-> **Publisher version note (checked 2026-12-28):** the local pin and this
-> machine's tested global install are `@malloy-publisher/server` `0.0.244`
-> (Node `>=20`). The npm registry's current `latest` is `0.31.2`; the newer
-> `0.28.x` and `0.31.x` lines declare Node `>=24` in `engines`. Do not bump
-> this pin alone: upgrade Node to 24+, then re-run package loading, all three
-> explores and the Subscription B2B app before changing the documented version.
+> **Publisher version note (checked 2026-12-29):** this project now uses
+> `@malloy-publisher/server` **`0.31.2`** on **Node 24+** (validated locally on
+> Node 24.18.0). The older `0.0.244` pin and Node 20 line did not enforce
+> `index.malloy` package surfaces. Run `malloy-publisher --check --config ./publisher.config.json`
+> before deploying; it must report `PUBLISHER_CHECK_OK` with zero errors and zero
+> warnings. The Subscription B2B and Jaffle Shop apps query `index.malloy`.
 
 Open `http://localhost:4000`, confirm all three packages (`comics`,
 `jaffle_shop`, `subscription_b2b`) load with no `loadErrors`, and query
 `comics_explore`, `cafe_bridge_explore`, and the three `subscription_b2b_*`
 explores to verify MotherDuck connectivity and the §2 acceptance values. For a
 headless check, `GET http://localhost:4000/api/v0/status` reports
-`loadErrors: []`, and `POST /api/v0/environments/analytics/packages/subscription_b2b/models/3_explores/<explore>.malloy/query`
-runs a Malloy query. Stop the server with `Ctrl+C`.
+`loadErrors: []`, and `POST /api/v0/environments/analytics/packages/subscription_b2b/models/index.malloy/query`
+runs a Malloy query against an exported source. Reports are listed by
+`GET /api/v0/environments/analytics/packages/<package>/reports`. Stop the server with `Ctrl+C`.
 
 ## Credible publishing
 

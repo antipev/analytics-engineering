@@ -7,9 +7,9 @@
 import { isDayInput } from "./format.js";
 
 export const MODELS = {
-  accountRevenue: "3_explores/subscription_b2b_account_revenue_explore.malloy",
-  subscriptionLines: "3_explores/subscription_b2b_subscription_lines_explore.malloy",
-  subscriptionLinesDaily: "3_explores/subscription_b2b_subscription_lines_daily_explore.malloy",
+  accountRevenue: "index.malloy",
+  subscriptionLines: "index.malloy",
+  subscriptionLinesDaily: "index.malloy",
 };
 
 export const DATA_WINDOW = {
