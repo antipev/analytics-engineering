@@ -1,0 +1,49 @@
+##! experimental.givens
+##" Subscription B2B revenue and retention questions and answers.
+##| artifact { layout=linear title="Subscription B2B — Revenue & Retention"
+  tiles=[
+    q1_dates_prompt { kind=text },
+    "subscription_b2b_daily_tiles -> q1_dates",
+    q1_regions_prompt { kind=text },
+    "subscription_b2b_daily_tiles -> q1_regions",
+    q2_prompt { kind=text },
+    "subscription_b2b_revenue_tiles -> q2_nrr_grr",
+    q3_prompt { kind=text },
+    "subscription_b2b_daily_tiles -> q3_paying_in_service"
+  ]
+}
+|##
+import "../3_explores/subscription_b2b_account_revenue_explore.malloy"
+import "../3_explores/subscription_b2b_subscription_lines_daily_explore.malloy"
+
+##|(markdown) q1_dates_prompt
+## Q1. What was customer-scope annual recurring revenue at each quarter-end reporting date (2025-12-31, 2026-03-31, 2026-06-30, 2026-09-30)?
+|##
+
+##|(markdown) q1_regions_prompt
+## Q1. What was customer-scope annual recurring revenue on 2026-09-30 by region and product family?
+|##
+
+##|(markdown) q2_prompt
+## Q2. What were net revenue retention and gross revenue retention by segment for the 12 months ending 2026-09-30?
+|##
+
+##|(markdown) q3_prompt
+## Q3. How many active paying customers and active customers in service were there on 2026-09-30?
+|##
+
+source: subscription_b2b_daily_tiles is subscription_b2b_subscription_lines_daily_explore extend {
+  # label="Q1 · Customer ARR at quarter-end dates"
+  view: q1_dates is Question_1_Annual_Recurring_Revenue_By_Date
+
+  # label="Q1 · Customer ARR by region and product family at 2026-09-30"
+  view: q1_regions is Question_1_Annual_Recurring_Revenue_By_Region_And_Product_Family
+
+  # label="Q3 · Paying vs in-service customer accounts at 2026-09-30"
+  view: q3_paying_in_service is Question_3_Active_Customer_Counts
+}
+
+source: subscription_b2b_revenue_tiles is subscription_b2b_account_revenue_explore extend {
+  # label="Q2 · NRR and GRR by segment (12 months ending 2026-09-30)"
+  view: q2_nrr_grr is Question_2_Net_And_Gross_Revenue_Retention_By_Segment
+}

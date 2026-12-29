@@ -51,7 +51,7 @@ semantic_layer/
         │   ├── subscription_b2b_subscription_lines_explore.malloy
         │   └── subscription_b2b_subscription_lines_daily_explore.malloy
         └── 4_analysis/
-            └── subscription_b2b_analysis.malloynb
+            └── subscription_b2b_analysis.malloy
 ```
 
 The layered layout follows the same pattern as the reference Publisher
@@ -162,10 +162,10 @@ views/metrics:
   `Active_Paying_Customers`, `Active_Customers_In_Service`, and the original
   Q1/Q3 views)
 
-`4_analysis/subscription_b2b_analysis.malloynb` imports all three explores and
-runs the original Q1/Q2/Q3 views and line-grain measures only. The
-`subscription_b2b` package reads only those eight marts; it does not depend on
-any other `marts` table.
+`4_analysis/subscription_b2b_analysis.malloy` is a linear question-and-answer
+report over the account-revenue and daily explores, showing the original
+Q1/Q2/Q3 views and measures only. The `subscription_b2b` package reads only those
+eight marts; it does not depend on any other `marts` table.
 
 The MotherDuck token belongs in the repository-root `.env` as
 `MOTHERDUCK_TOKEN`. Never commit the token or a populated Publisher config.

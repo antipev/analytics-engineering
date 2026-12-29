@@ -81,9 +81,10 @@ jobs:
           dbt deps
           dbt parse --target duckdb_dev --profiles-dir .
 
-      # 9 dbt/ingestion assets + 1 manual-only taxonomy asset = 10 assets;
-      # 4 domain jobs + comic_category_taxonomy_job = 5 jobs (that job has no
-      # schedule on purpose: the taxonomy costs money and overwrites reviewed data).
+      # 16 assets and 7 jobs: six domain ingestion/transformation jobs across
+      # comics, Jaffle Shop and Subscription B2B, plus comic_category_taxonomy_job
+      # (which has no schedule on purpose: the taxonomy costs money and overwrites
+      # reviewed data); one schedule.
       - name: Load the Dagster definitions
         working-directory: ingestion/orchestration_dagster
         env:
@@ -95,7 +96,7 @@ jobs:
           definitions = defs()
           counts = (len(definitions.assets), len(definitions.jobs), len(definitions.schedules))
           print(f"assets={counts[0]} jobs={counts[1]} schedules={counts[2]}")
-          if counts != (10, 5, 1):
+          if counts != (16, 7, 1):
               raise SystemExit(f"unexpected definition counts: {counts}")
 
           # The paid, non-deterministic taxonomy refresh must never be reachable from
