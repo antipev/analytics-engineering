@@ -135,6 +135,7 @@ jobs:
             --timeout 600 \
             --port 5050 \
             --startup-probe httpGet.path=/context/healthz,httpGet.port=5050,periodSeconds=5,timeoutSeconds=2,failureThreshold=24 \
+            --set-env-vars=PACKAGE_LOAD_JOB_TIMEOUT_MS=600000,PACKAGE_LOAD_WORKERS=2 \
             --set-secrets=MOTHERDUCK_TOKEN=motherduck-token:latest \
             --quiet
 
