@@ -1,6 +1,6 @@
 {
   "name": "subscription_b2b",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Subscription B2B semantic package",
   "skillSets": {
     "default": {
