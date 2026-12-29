@@ -285,7 +285,7 @@ The semantic layer writes no data: it describes the `marts.*` tables dbt already
 flowchart TB
   PUSH["Developer pushes to main<br/>files under semantic_layer/workspace/**"]
 
-  subgraph GH1["GitHub Actions — Bump and Publish Packages (deploy.yaml)"]
+  subgraph GH1["GitHub Actions — Release Malloy Semantic Layer Packages (release-malloy-semantic-layer.yml)"]
     direction TB
     S1["1. Detect changed packages<br/>scripts/detect_changed_packages.py"]
     S2["2. Bump the patch version in publisher.json<br/>bot commit: chore: auto-bump package versions [skip ci]"]
@@ -295,7 +295,7 @@ flowchart TB
 
   CRED["Credible<br/>immutable version created<br/>buildStatus READY, indexStatus indexed"]
 
-  subgraph GH2["GitHub Actions — Deploy Publisher (deploy-publisher.yml)"]
+  subgraph GH2["GitHub Actions — Deploy Malloy Publisher (deploy-publisher.yml)"]
     direction TB
     S4["4. Cloud Build image<br/>malloy-publisher-mcp:sha-&lt;commit&gt;<br/>semantic_layer/workspace copied into the build context"]
     S5["5. New Cloud Run revision<br/>traffic forced to 100% and asserted"]
@@ -311,7 +311,7 @@ flowchart TB
   S6 --> LIVE
 ```
 
-Two guards keep this loop from running on itself: `deploy.yaml` skips commits authored by `credible-bot[bot]` or carrying `[skip ci]`, and `deploy-publisher.yml` only fires when the publish workflow **succeeded** (`workflow_run` with `conclusion == 'success'`), so a failed publish never replaces a working Publisher image.
+Two guards keep this loop from running on itself: `release-malloy-semantic-layer.yml` skips commits authored by `credible-bot[bot]` or carrying `[skip ci]`, and `deploy-publisher.yml` only fires when the release workflow **succeeded** (`workflow_run` with `conclusion == 'success'`), so a failed publish never replaces a working Publisher image.
 
 ### What each gate actually tests
 
@@ -319,12 +319,12 @@ The gates run shallow to deep: parse first, then build, then serve, then answer 
 
 | Gate | Where it runs | Command / file | Green means | Red means |
 | --- | --- | --- | --- | --- |
-| **1. Change detection** | Actions → `deploy.yaml`, `bump` job | `scripts/detect_changed_packages.py <before> <head>` | only the packages whose files changed are rebuilt, so a `comics` edit does not republish `jaffle_shop` or `subscription_b2b` | a changed file has no `publisher.json` above it, or the change landed outside `semantic_layer/workspace/**` |
-| **2. Version bump** | `.github/workflows/bump-package-versions.yml` | `scripts/bump_versions.py`, then a bot commit | `publisher.json` holds a version Credible has never seen; published versions are immutable, so the bump is what makes a republish possible at all | the bot app secrets are missing, or the push raced another commit |
-| **3. Publish and compile** | `.github/workflows/publish-packages.yml` → `scripts/cred_publish.sh` | `cred publish --yes --set-latest` | every `.malloy` file parses, every `rename:` target exists on its physical table, every explore compiles, and Credible creates the version | **this is the only place Malloy is compiled in CI** — a stale column name fails here, before Publisher ever sees the code |
-| **4. Image build** | `.github/workflows/deploy-publisher.yml` | `gcloud builds submit` after `scripts/sync_semantic_layer.sh` | the Publisher image contains exactly this repo's `semantic_layer/workspace` | a package was not copied into the build context |
+| **1. Change detection** | Actions → `release-malloy-semantic-layer.yml`, `bump` job | `scripts/detect_changed_packages.py <before> <head>` | only the packages whose files changed are rebuilt, so a `comics` edit does not republish `jaffle_shop` or `subscription_b2b` | a changed file has no `publisher.json` above it, or the change landed outside `semantic_layer/workspace/**` |
+| **2. Version increment** | `.github/workflows/version-malloy-semantic-packages.yml` | `scripts/bump_versions.py` increments the changed package's `publisher.json` patch version (e.g. `0.1.7` → `0.1.8`), then a bot commit | `publisher.json` holds a version Credible has never seen; published versions are immutable, so the new version number is what makes a republish possible at all | the bot app secrets are missing, or the push raced another commit |
+| **3. Publish and compile** | `.github/workflows/publish-malloy-semantic-packages.yml` → `scripts/cred_publish.sh` | `cred publish --yes --set-latest` for the changed `comics` / `jaffle_shop` / `subscription_b2b` package versions | every `.malloy` file parses, every `rename:` target exists on its physical table, every explore compiles, and Credible creates the version | **this is the only place Malloy is compiled in CI** — a stale column name fails here, before Publisher ever sees the code |
+| **4. Image build** | `.github/workflows/deploy-publisher.yml` (Deploy Malloy Publisher) | `gcloud builds submit` after `scripts/sync_semantic_layer.sh` | the Publisher image contains exactly this repo's `semantic_layer/workspace` | a package was not copied into the build context |
 | **5. Revision and traffic** | same workflow | `gcloud run deploy` + `gcloud run services update-traffic` | a new revision exists **and** 100% of traffic is on it, so the smoke test cannot pass against the previous revision | a stale control-plane response left the old revision serving |
-| **6. Smoke test** | same workflow | `curl /api/v0/status`, parsed as JSON | the service is `serving`, all three packages (`comics`, `jaffle_shop`, `subscription_b2b`) appear in `packages[]`, and `loadErrors` is empty | the container is up but a package failed to load — usually a connection or compile problem inside `workspace/`, or a `marts` table that no longer matches the package |
+| **6. Smoke test + native MCP check** | same workflow | `curl /api/v0/status`, parsed as JSON; `scripts/verify_publisher_mcp.py` | the service is `serving`, all three packages (`comics`, `jaffle_shop`, `subscription_b2b`) appear in `packages[]`, `loadErrors` is empty, skills/context/reports/workflows are served, and sample queries return data | the container is up but a package failed to load — usually a connection or compile problem inside `workspace/`, or a `marts` table that no longer matches the package |
 | **7. Data check** (manual) | your terminal | `POST …/models/…/query` | the deployed explore returns the same numbers dbt produces | the package compiles but reads the wrong tables, or the data refresh never ran |
 
 Gates 1–6 are plumbing: they prove the code compiles, the image is current, and the service answers. **Only gate 7 proves the semantics** — for example that `cafe_bridge_explore` returns 686 orders and 7,226.67 revenue for the `cafe_orders` stage, or that `subscription_b2b_subscription_lines_daily_explore` returns 189,800 / 327,025 / 335,125 / 337,775 at the quarter-end dates, matching dbt.

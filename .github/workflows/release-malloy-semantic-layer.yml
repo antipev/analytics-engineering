@@ -1,4 +1,4 @@
-name: Bump and Publish Packages
+name: Release Malloy Semantic Layer Packages
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
       !contains(github.event.head_commit.author.email, '[bot]@users.noreply.github.com') &&
       !contains(github.event.head_commit.message, 'auto-bump') &&
       !contains(github.event.head_commit.message, '[skip ci]')
-    uses: ./.github/workflows/bump-package-versions.yml
+    uses: ./.github/workflows/version-malloy-semantic-packages.yml
     secrets:
       app_id: ${{ secrets.CICD_BOT_APP_ID }}
       private_key: ${{ secrets.CICD_BOT_APP_PRIVATE_KEY }}
@@ -31,7 +31,7 @@ jobs:
   publish:
     needs: bump
     if: needs.bump.outputs.bumped != ''
-    uses: ./.github/workflows/publish-packages.yml
+    uses: ./.github/workflows/publish-malloy-semantic-packages.yml
     with:
       packages: ${{ needs.bump.outputs.bumped }}
       set_latest: ${{ vars.SET_LATEST == 'false' && false || true }}

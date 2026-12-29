@@ -1,8 +1,8 @@
-name: Deploy Publisher
+name: Deploy Malloy Publisher
 
 on:
   workflow_run:
-    workflows: ["Bump and Publish Packages"]
+    workflows: ["Release Malloy Semantic Layer Packages"]
     types: [completed]
     branches: [main]
   workflow_dispatch:

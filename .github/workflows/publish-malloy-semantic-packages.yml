@@ -1,4 +1,4 @@
-name: Publish Packages
+name: Publish Malloy Semantic Layer Packages to Credible
 
 on:
   workflow_call:
