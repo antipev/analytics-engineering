@@ -171,7 +171,7 @@ jobs:
             --to-revisions="${REVISION}=100" \
             --quiet
 
-          for attempt in $(seq 1 24); do
+          for attempt in $(seq 1 60); do
             ACTIVE=$(gcloud run services describe "$SERVICE" \
               --project "$PROJECT_ID" \
               --region "$REGION" \
@@ -194,7 +194,7 @@ jobs:
             --region "$REGION" \
             --format='value(status.url)')
 
-          for attempt in $(seq 1 24); do
+          for attempt in $(seq 1 60); do
             body=$(curl -fsS "${URL}/api/v0/status" || true)
             # The status body mentions a package by name even when it failed to load
             # (the name appears inside loadErrors), so a substring grep passes on a
@@ -219,7 +219,7 @@ jobs:
               echo "Publisher is serving all three semantic packages with no load errors."
               exit 0
             fi
-            echo "Waiting for Publisher (${attempt}/24)..."
+            echo "Waiting for Publisher (${attempt}/60)..."
             sleep 10
           done
 
