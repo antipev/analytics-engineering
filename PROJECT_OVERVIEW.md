@@ -299,7 +299,7 @@ flowchart TB
     direction TB
     S4["4. Cloud Build image<br/>malloy-publisher-mcp:sha-&lt;commit&gt;<br/>semantic_layer/workspace copied into the build context"]
     S5["5. New Cloud Run revision<br/>traffic forced to 100% and asserted"]
-    S6["6. Smoke test GET /api/v0/status<br/>operationalState=serving, all 3 packages loaded"]
+    S6["6. Verify deployed Publisher status<br/>GET /api/v0/status: operationalState=serving, all 3 packages loaded"]
     S4 --> S5 --> S6
   end
 
@@ -323,8 +323,8 @@ The gates run shallow to deep: parse first, then build, then serve, then answer 
 | **2. Version increment** | `.github/workflows/version-malloy-semantic-packages.yml` | `scripts/bump_versions.py` increments the changed package's `publisher.json` patch version (e.g. `0.1.7` → `0.1.8`), then a bot commit | `publisher.json` holds a version Credible has never seen; published versions are immutable, so the new version number is what makes a republish possible at all | the bot app secrets are missing, or the push raced another commit |
 | **3. Publish and compile** | `.github/workflows/publish-malloy-semantic-packages.yml` → `scripts/cred_publish.sh` | `cred publish --yes --set-latest` for the changed `comics` / `jaffle_shop` / `subscription_b2b` package versions | every `.malloy` file parses, every `rename:` target exists on its physical table, every explore compiles, and Credible creates the version | **this is the only place Malloy is compiled in CI** — a stale column name fails here, before Publisher ever sees the code |
 | **4. Image build** | `.github/workflows/deploy-publisher.yml` (Deploy Malloy Publisher) | `gcloud builds submit` after `scripts/sync_semantic_layer.sh` | the Publisher image contains exactly this repo's `semantic_layer/workspace` | a package was not copied into the build context |
-| **5. Revision and traffic** | same workflow | `gcloud run deploy` + `gcloud run services update-traffic` | a new revision exists **and** 100% of traffic is on it, so the smoke test cannot pass against the previous revision | a stale control-plane response left the old revision serving |
-| **6. Smoke test + native MCP check** | same workflow | `curl /api/v0/status`, parsed as JSON; `scripts/verify_publisher_mcp.py` | the service is `serving`, all three packages (`comics`, `jaffle_shop`, `subscription_b2b`) appear in `packages[]`, `loadErrors` is empty, skills/context/reports/workflows are served, and sample queries return data | the container is up but a package failed to load — usually a connection or compile problem inside `workspace/`, or a `marts` table that no longer matches the package |
+| **5. Revision and traffic** | same workflow | `gcloud run deploy` + `gcloud run services update-traffic` | a new revision exists **and** 100% of traffic is on it, so the status check cannot pass against the previous revision | a stale control-plane response left the old revision serving |
+| **6. Publisher status + native MCP verification** | same workflow | `curl /api/v0/status`, parsed as JSON; `scripts/verify_publisher_mcp.py` | the service is `serving`, all three packages (`comics`, `jaffle_shop`, `subscription_b2b`) appear in `packages[]`, `loadErrors` is empty, skills/context/reports/workflows are served, and sample queries return data | the container is up but a package failed to load — usually a connection or compile problem inside `workspace/`, or a `marts` table that no longer matches the package |
 | **7. Data check** (manual) | your terminal | `POST …/models/…/query` | the deployed explore returns the same numbers dbt produces | the package compiles but reads the wrong tables, or the data refresh never ran |
 
 Gates 1–6 are plumbing: they prove the code compiles, the image is current, and the service answers. **Only gate 7 proves the semantics** — for example that `cafe_bridge_explore` returns 686 orders and 7,226.67 revenue for the `cafe_orders` stage, or that `subscription_b2b_subscription_lines_daily_explore` returns 189,800 / 327,025 / 335,125 / 337,775 at the quarter-end dates, matching dbt.
@@ -443,7 +443,7 @@ gcloud run services describe malloy-publisher-mcp \
   --region northamerica-northeast1 \
   --format='value(status.traffic[0].revisionName)'
 
-# 6. the same assertion the smoke test makes
+# 6. the same assertion the Publisher status check makes
 curl -s https://malloy-publisher-mcp-bolcwt6srq-nn.a.run.app/api/v0/status \
   | python3 -c "import sys,json;[print(p['name']) for e in json.load(sys.stdin)['environments'] for p in e['packages']]"
 
@@ -463,7 +463,7 @@ The chain, as it ran on 2026-10-22/23 (all values read back from GitHub, Credibl
 | 01:19:45 | 2 — bump | bot commit `ed7ff0d` sets `jaffle_shop` to `0.1.6` (published versions are immutable, so the previous `0.1.5` could not be overwritten) |
 | 01:20:12 | 3 — publish | Credible creates version `0.1.6`: the `_Key_*` renames and the database-qualified sources compile |
 | 01:20:19 → 01:29:06 | 4–5 — build, deploy | workflow run `39883416125` succeeds; revision `malloy-publisher-mcp-00032-kg5` takes 100% of traffic |
-| 01:29:06 | 6 — smoke | log line `Publisher is serving both semantic packages.` |
+| 01:29:06 | 6 — Publisher status | log line `Publisher is serving both semantic packages.` |
 | after | 7 — data | `Stage = 'cafe_orders'` → 686 orders, 7,226.67 revenue, 997 items; bridge total 1,892 rows, matching `marts.cafe_bridge` and the dbt aggregates |
 
 Gate 7 is the one that matters for the business question, and it is the one no workflow asserts — which is why it is written down here as a manual step rather than assumed. The next release (`0.1.7`, revision `malloy-publisher-mcp-00033-c7z`) returned the same 686 / 7,226.67 / 997, which is the expected result: that commit only removed an unused dimension, so nothing downstream should move.

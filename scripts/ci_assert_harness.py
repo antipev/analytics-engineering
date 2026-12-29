@@ -215,8 +215,8 @@ code, out = run_step(
 expect(code == 1 and "Dagster did not answer the guard query; refusing to deploy." in out,
        "exit 1 and says it refuses rather than deploys blind")
 
-# --------------------------------------------------------------- Publisher smoke
-smoke_body = step_body(PUBLISHER, "Smoke-test the deployed service")
+# ------------------------------------------------- Publisher package-status verification
+status_body = step_body(PUBLISHER, "Verify Publisher status and all three packages loaded")
 pub_fixture = {"status.url": "https://pub.test"}
 
 broken = json.dumps({
@@ -231,7 +231,7 @@ healthy = json.dumps({
 })
 
 code, out = run_step(
-    smoke_body,
+    status_body,
     {"PROJECT_ID": "my-1-st-project-training", "SERVICE": "malloy-publisher-mcp", "REGION": "r",
      "GCLOUD_FIXTURE": fixture("pub.json", pub_fixture),
      "CURL_FIXTURE": fixture("broken.json", {"api/v0/status": broken})},
@@ -240,7 +240,7 @@ expect(code == 1 and "missing=['jaffle_shop', 'subscription_b2b'] loadErrors=['j
        "exit 1 with missing= and loadErrors= naming missing jaffle_shop and subscription_b2b")
 
 code, out = run_step(
-    smoke_body,
+    status_body,
     {"PROJECT_ID": "my-1-st-project-training", "SERVICE": "malloy-publisher-mcp", "REGION": "r",
      "GCLOUD_FIXTURE": fixture("pub.json", pub_fixture),
      "CURL_FIXTURE": fixture("healthy.json", {"api/v0/status": healthy})},

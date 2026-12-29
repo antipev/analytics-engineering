@@ -280,7 +280,7 @@ def main() -> int:
 
     check("get_skill_set + get_workflow subscription_b2b", workflow_check)
 
-    # 9. Read-only query smoke tests
+    # 9. Read-only query verification
     query_checks = [
         ("comics", {"query": "run: comics_explore -> { aggregate: Comic_Count }"}, ["Comic_Count"]),
         (
