@@ -1,6 +1,6 @@
 ---
 name: jaffle-shop-model
-description: Use when querying or modelling the jaffle_shop package: Unified Star Schema bridge keys, mart grains, fact and dimension roles, and join rules.
+description: "Use when querying or modelling the jaffle_shop package: Unified Star Schema bridge keys, mart grains, fact and dimension roles, and join rules."
 ---
 
 # jaffle_shop — semantic model guide

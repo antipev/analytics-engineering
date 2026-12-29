@@ -1,6 +1,6 @@
 ---
 name: comics-model
-description: Use when querying or modelling the comics package: mart grains, join keys, calendar relationships, date validity and data caveats.
+description: "Use when querying or modelling the comics package: mart grains, join keys, calendar relationships, date validity and data caveats."
 ---
 
 # comics — semantic model guide

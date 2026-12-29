@@ -1,6 +1,6 @@
 ---
 name: subscription-b2b-model
-description: Use when querying or modelling the subscription_b2b package: mart grains, customer scope, segment history, FX lookup, renewal handling and data caveats.
+description: "Use when querying or modelling the subscription_b2b package: mart grains, customer scope, segment history, FX lookup, renewal handling and data caveats."
 ---
 
 # subscription_b2b — semantic model guide
